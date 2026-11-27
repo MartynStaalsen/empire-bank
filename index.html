@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>P2P Board Game Ledger — Empire Builder</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <title>Empire Bank — P2P Game Ledger</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -16,8 +15,10 @@
       --accent: #38bdf8;
       --accent-dark: #0284c7;
       --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
       --amber: #f59e0b;
       --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
     }
     * { box-sizing: border-box; }
     body {
@@ -26,57 +27,68 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.4;
-      padding-bottom: 4rem;
+      padding-bottom: 4.5rem;
     }
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 0.85rem 1rem;
+      padding: 0.75rem 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
     header h1 {
       margin: 0;
       font-size: 1.05rem;
       font-weight: 700;
-      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
     .badge {
       font-size: 0.75rem;
-      padding: 0.2rem 0.55rem;
+      padding: 0.22rem 0.6rem;
       border-radius: 999px;
       background: var(--surface-alt);
       color: var(--accent);
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: 0.03em;
     }
-    .badge.online { color: var(--green); }
+    .badge.online { color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
     main {
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
-      padding: 1rem;
+      padding: 0.85rem;
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 0.9rem;
     }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 1rem;
+      padding: 0.95rem;
     }
-    .card h2 {
-      margin: 0 0 0.75rem 0;
-      font-size: 0.95rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+    .card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 0.7rem;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
     }
     .row {
       display: flex;
@@ -89,7 +101,7 @@
       font-size: 0.92rem;
       border-radius: 8px;
       border: 1px solid var(--border);
-      padding: 0.55rem 0.75rem;
+      padding: 0.52rem 0.72rem;
       background: var(--bg);
       color: var(--text);
     }
@@ -102,34 +114,155 @@
       border: none;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, transform 0.05s;
     }
-    button:active { opacity: 0.8; }
+    button:active { transform: scale(0.98); }
     button.secondary { background: var(--surface-alt); border: 1px solid var(--border); }
     button.approve { background: #15803d; }
     button.reject { background: #b91c1c; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+    button:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
 
-    /* QR & Lobby */
-    #qr-wrap {
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Setup Panel */
+    #setup-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 0.75rem;
+    }
+    .field-group {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 0.65rem;
-      margin-top: 0.75rem;
-      padding: 0.85rem;
-      background: #ffffff;
-      color: #0f172a;
-      border-radius: 10px;
+      gap: 0.25rem;
     }
-    #qr-url {
-      font-size: 0.72rem;
-      word-break: break-all;
-      text-align: center;
-      color: #334155;
+    .field-group label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .code-input {
+      text-transform: uppercase;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      letter-spacing: 0.1em;
     }
 
-    /* IFTTT Builder */
+    /* Unified Search & Interactive Cards */
+    .search-box {
+      position: relative;
+      display: flex;
+      gap: 0.45rem;
+    }
+    .search-box input {
+      flex: 1;
+      font-size: 1rem;
+      padding: 0.62rem 0.85rem;
+    }
+    .search-results {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-top: 0.7rem;
+    }
+    .entity-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+    .entity-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .entity-title {
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .type-tag {
+      font-size: 0.68rem;
+      padding: 0.12rem 0.42rem;
+      border-radius: 5px;
+      text-transform: uppercase;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--accent);
+    }
+    .type-tag.city { color: #c084fc; }
+    .bubble-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.55rem;
+    }
+    .stock-bubble {
+      font-size: 0.75rem;
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .stock-bubble.oos {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .holder-bubble {
+      font-size: 0.75rem;
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    .entity-actions {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    /* Multi-Mode IFTTT Transaction Builder */
+    .mode-tabs {
+      display: flex;
+      gap: 0.35rem;
+      margin-bottom: 0.75rem;
+      background: var(--bg);
+      padding: 0.3rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .mode-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 0.45rem 0.5rem;
+      font-size: 0.85rem;
+    }
+    .mode-tab.active {
+      background: var(--accent-dark);
+      color: var(--text);
+    }
     .ifttt-sentence {
       display: flex;
       flex-wrap: wrap;
@@ -139,7 +272,7 @@
       padding: 0.75rem;
       border-radius: 10px;
       border: 1px solid var(--border);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
     }
     .ifttt-word {
       font-weight: 700;
@@ -149,9 +282,8 @@
       background: var(--surface);
       padding: 0.45rem 0.6rem;
     }
-    .ifttt-sentence input[type="number"] {
-      width: 5.2rem;
-    }
+    .qty-input { width: 4.1rem; text-align: center; font-weight: 700; }
+    .cash-input { width: 5.2rem; text-align: right; font-weight: 700; }
 
     /* Pending Approvals */
     .pending-item {
@@ -159,14 +291,9 @@
       background: rgba(245, 158, 11, 0.08);
       border-radius: 10px;
       padding: 0.75rem;
-      margin-bottom: 0.65rem;
+      margin-bottom: 0.6rem;
     }
     .pending-item:last-child { margin-bottom: 0; }
-    .pending-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 0.25rem;
-    }
     .error-flag {
       color: var(--red);
       font-weight: 700;
@@ -188,7 +315,7 @@
     }
     th {
       color: var(--muted);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       text-transform: uppercase;
     }
     .chip {
@@ -199,53 +326,10 @@
       font-size: 0.78rem;
       margin: 0.1rem 0.2rem 0.1rem 0;
     }
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.75rem;
-      color: var(--muted);
-    }
-
-    /* Lookup Tabs */
-    .tabs {
-      display: flex;
-      gap: 0.4rem;
-      margin-bottom: 0.75rem;
-    }
-    .tab-btn {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-    .tab-btn.active {
-      background: var(--accent-dark);
-      color: var(--text);
-      border-color: var(--accent);
-    }
-    .lookup-result {
-      background: var(--bg);
-      border-radius: 8px;
-      padding: 0.65rem;
-      font-size: 0.88rem;
-      min-height: 2.6rem;
-    }
-    .pill-action {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      background: var(--surface-alt);
-      border: 1px solid var(--accent);
-      color: var(--text);
-      padding: 0.25rem 0.55rem;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      margin: 0.2rem;
-      cursor: pointer;
-    }
     .tx-log-entry {
       padding: 0.5rem 0;
       border-bottom: 1px solid var(--surface-alt);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
     }
     .tx-log-entry:last-child { border-bottom: none; }
   </style>
@@ -253,89 +337,152 @@
 <body>
 
 <header>
-  <h1>🚂 P2P Game Ledger</h1>
-  <span id="conn-status" class="badge">Offline / Setup</span>
+  <h1>🚂 Empire Bank</h1>
+  <div class="header-right">
+    <span id="conn-status" class="badge">Not Joined</span>
+    <button id="btn-toggle-setup" class="secondary sm">Setup</button>
+  </div>
 </header>
 
 <main>
-  <!-- 1. IDENTITY & QR ROOM LOBBY -->
-  <section class="card" id="lobby-card">
-    <h2>
-      <span>1. Player & Peer Mesh</span>
-      <span id="my-fp" class="mono">Key: generating...</span>
-    </h2>
-    <div class="row" style="margin-bottom: 0.65rem;">
-      <input id="player-name" type="text" placeholder="Your Name (e.g. Alice)" style="flex: 1; min-width: 140px;" />
-      <label style="font-size: 0.82rem; color: var(--muted); display: flex; align-items: center; gap: 0.35rem;">
-        Approvals needed:
-        <select id="approval-mode">
-          <option value="1">1 other player</option>
-          <option value="ALL">All other players</option>
-          <option value="0">0 (Solo / Auto-commit)</option>
-        </select>
-      </label>
-    </div>
-    <div class="row">
-      <button id="btn-host">Start / Share Room QR</button>
-      <button id="btn-toggle-qr" class="secondary" style="display:none;">Hide QR</button>
-      <button id="btn-reset" class="secondary" style="margin-left:auto;">Reset Ledger</button>
+  <!-- 1. COLLAPSIBLE GAME SETUP & ROOM CODE LOBBY -->
+  <section class="card" id="setup-card">
+    <div class="card-header">
+      <h2>1. Game Setup & Room Code</h2>
+      <span id="my-fp" class="mono">ID: ...</span>
     </div>
 
-    <div id="qr-wrap" style="display:none;">
-      <div id="qrcode"></div>
-      <div id="qr-url"></div>
-      <button id="btn-copy-link" class="secondary" style="font-size:0.78rem; padding:0.35rem 0.6rem;">Copy Join Link</button>
+    <div id="setup-body">
+      <div class="setup-grid">
+        <div class="field-group">
+          <label>Your Player Name</label>
+          <input id="player-name" type="text" placeholder="e.g. Martyn" />
+        </div>
+        <div class="field-group">
+          <label>Room Code (Create or Join)</label>
+          <div class="row" style="flex-wrap:nowrap;">
+            <input id="room-code-input" class="code-input" type="text" maxlength="10" placeholder="e.g. TRAIN1" style="width:100%;" />
+            <button id="btn-gen-code" class="secondary sm" title="Random Code">🎲</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Starting Wallet ($M)</label>
+          <input id="starting-cash-input" type="number" min="0" step="5" value="50" />
+        </div>
+        <div class="field-group">
+          <label>Peer Consensus</label>
+          <select id="approval-mode">
+            <option value="0">0 (Solo / Instant Commit)</option>
+            <option value="1" selected>1 Peer Verification</option>
+            <option value="ALL">All Peers Verify</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <button id="btn-join-room">Start / Join Game</button>
+          <button id="btn-copy-code" class="secondary sm" style="display:none;">Copy Code</button>
+        </div>
+        <button id="btn-reset" class="reject sm">Reset Ledger</button>
+      </div>
     </div>
 
-    <div id="peer-list" style="margin-top: 0.75rem; font-size: 0.83rem; color: var(--muted);">
-      Connected Peers: None yet (open Join Link in another phone/tab)
+    <div id="setup-collapsed-bar" style="display:none;">
+      <div id="setup-summary">
+        <span id="summary-text"></span>
+        <button id="btn-expand-setup" class="secondary sm">Edit Setup</button>
+      </div>
     </div>
   </section>
 
-  <!-- 2. PENDING CONSENSUS QUEUE -->
+  <!-- 2. UNIFIED AUTOCOMPLETE SEARCH (CITIES + COMMODITIES) -->
+  <section class="card">
+    <div class="card-header">
+      <h2>2. City & Commodity Lookup</h2>
+      <span class="mono">Tap card buttons to seed TX</span>
+    </div>
+    <div class="search-box">
+      <input id="unified-search" type="search" placeholder="Type a city or commodity (e.g. Chicago, Coal, Denver, Machinery)..." autocomplete="off" />
+      <button id="btn-clear-search" class="secondary sm" style="display:none;">Clear</button>
+    </div>
+    <div id="search-results" class="search-results"></div>
+  </section>
+
+  <!-- 3. PENDING CONSENSUS QUEUE -->
   <section class="card" id="pending-card" style="display:none;">
-    <h2>
-      <span>⚠️ Pending Verification</span>
+    <div class="card-header">
+      <h2>⚠️ Pending Verification</h2>
       <span id="pending-count" class="badge">0</span>
-    </h2>
+    </div>
     <div id="pending-list"></div>
   </section>
 
-  <!-- 3. IFTTT TRANSACTION BUILDER -->
-  <section class="card">
-    <h2>2. Propose Transaction (IFTTT)</h2>
-    <div class="ifttt-sentence">
+  <!-- 4. MULTI-SENTENCE IFTTT TRANSACTION BUILDER -->
+  <section class="card" id="tx-builder-card">
+    <div class="card-header">
+      <h2>3. Transaction Builder</h2>
+      <span id="tx-seed-badge" class="mono"></span>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="PICKUP">📦 Pick Up</button>
+      <button class="mode-tab" data-mode="DROPOFF">💰 Drop Off</button>
+      <button class="mode-tab" data-mode="ARBITRARY">⇄ Transfer / Pay</button>
+    </div>
+
+    <!-- MODE A: PICK UP -->
+    <div id="form-PICKUP" class="ifttt-sentence">
+      <span class="ifttt-word">I PICK UP</span>
+      <input id="pu-qty" class="qty-input" type="number" min="1" max="5" value="1" />
+      <select id="pu-asset"></select>
+      <span class="ifttt-word">AT</span>
+      <select id="pu-city"></select>
+      <input id="pu-memo" type="text" placeholder="Optional note" style="flex:1; min-width:120px;" />
+    </div>
+
+    <!-- MODE B: DROP OFF -->
+    <div id="form-DROPOFF" class="ifttt-sentence" style="display:none;">
+      <span class="ifttt-word">I DROP OFF</span>
+      <input id="do-qty" class="qty-input" type="number" min="1" max="5" value="1" />
+      <select id="do-asset"></select>
+      <span class="ifttt-word">AT</span>
+      <select id="do-city"></select>
+      <span class="ifttt-word">FOR $</span>
+      <input id="do-cash" class="cash-input" type="number" min="0" step="1" value="10" />
+      <span class="ifttt-word">M</span>
+    </div>
+
+    <!-- MODE C: ARBITRARY -->
+    <div id="form-ARBITRARY" class="ifttt-sentence" style="display:none;">
       <span class="ifttt-word">I</span>
-      <select id="tx-action">
+      <select id="arb-dir">
         <option value="GIVE">GIVE</option>
         <option value="GET">GET</option>
-        <option value="DELIVER">DELIVER (Return Asset + Get Cash)</option>
       </select>
-
-      <select id="tx-asset"></select>
-
-      <span class="ifttt-word">and $</span>
-      <input id="tx-cash" type="number" min="0" step="1" value="0" />
+      <input id="arb-qty" class="qty-input" type="number" min="1" max="5" value="1" />
+      <select id="arb-asset"></select>
+      <span class="ifttt-word">AND $</span>
+      <input id="arb-cash" class="cash-input" type="number" min="0" step="1" value="0" />
       <span class="ifttt-word">M</span>
-
-      <span class="ifttt-word" id="tx-prep">TO</span>
-      <select id="tx-target"></select>
-
-      <span class="ifttt-word">for</span>
-      <input id="tx-memo" type="text" placeholder="e.g. Track build / Delivery" style="flex:1; min-width:140px;" />
+      <span class="ifttt-word" id="arb-prep">TO</span>
+      <select id="arb-target"></select>
+      <span class="ifttt-word">FOR</span>
+      <input id="arb-memo" type="text" placeholder="Track build, trackage fee, event..." style="flex:1; min-width:140px;" />
     </div>
+
     <div class="row" style="margin-top: 0.75rem; justify-content: space-between;">
-      <span id="tx-preview" class="mono"></span>
-      <button id="btn-propose">Sign & Propose</button>
+      <button id="btn-clear-seed" class="secondary sm" style="display:none;">Reset Filter</button>
+      <button id="btn-propose" style="margin-left:auto;">Sign & Propose</button>
     </div>
   </section>
 
-  <!-- 4. LIVE STATE TABLE -->
+  <!-- 5. LIVE STATE TABLE -->
   <section class="card">
-    <h2>
-      <span>3. Live Ledger Balances</span>
+    <div class="card-header">
+      <h2>4. Live Ledger Balances</h2>
       <span id="chain-head" class="mono">Block #0</span>
-    </h2>
+    </div>
     <div style="overflow-x:auto;">
       <table>
         <thead>
@@ -350,40 +497,22 @@
     </div>
   </section>
 
-  <!-- 5. HARDCODED EMPIRE BUILDER LOOKUP -->
-  <section class="card">
-    <h2>4. Empire Builder Commodity Reference</h2>
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="by-city">Search by City</button>
-      <button class="tab-btn" data-tab="by-commodity">Search by Commodity</button>
-    </div>
-
-    <div id="tab-by-city">
-      <select id="lookup-city" style="width:100%; margin-bottom:0.5rem;"></select>
-      <div id="city-output" class="lookup-result"></div>
-    </div>
-
-    <div id="tab-by-commodity" style="display:none;">
-      <select id="lookup-commodity" style="width:100%; margin-bottom:0.5rem;"></select>
-      <div id="commodity-output" class="lookup-result"></div>
-    </div>
-  </section>
-
   <!-- 6. APPEND-ONLY AUDIT LOG -->
   <section class="card">
-    <h2>5. Signed Transaction History</h2>
-    <div id="tx-history" class="mono" style="max-height: 240px; overflow-y: auto;">
+    <div class="card-header">
+      <h2>5. Signed Transaction History</h2>
+    </div>
+    <div id="tx-history" class="mono" style="max-height: 230px; overflow-y: auto;">
       No committed transactions yet.
     </div>
   </section>
 </main>
 
 <script type="module">
-  // Serverless WebRTC mesh via Trystero (BitTorrent tracker signaling)
-  import { joinRoom, selfId } from 'https://esm.sh/trystero@0.20.0/torrent';
+  import { joinRoom } from 'https://esm.sh/trystero@0.20.0/torrent';
 
   // =========================================================================
-  // 1. HARDCODED EMPIRE BUILDER DATA (Reconciled from commodity card PDF)
+  // 1. HARDCODED EMPIRE BUILDER DATA
   // =========================================================================
   const INITIAL_COMMODITY_COUNTS = {
     BAUXITE: 3, CARS: 4, CATTLE: 4, COAL: 3, COPPER: 4, CORN: 3,
@@ -394,77 +523,79 @@
   };
 
   const CITY_TO_COMMODITIES = {
-    "Atlanta": ["Cotton"],
-    "Billings": ["Cattle", "Sheep"],
-    "Birmingham": ["Iron", "Steel"],
-    "Boise": ["Lead"],
-    "Boston": ["Fish", "Machinery"],
-    "Buffalo": ["Machinery"],
-    "Calgary": ["Cattle", "Lead"],
-    "Cheyenne": ["Cattle"],
-    "Chicago": ["Tourists"],
-    "Cincinnati": ["Coal", "Wheat"],
-    "Dallas": ["Machinery"],
-    "Denver": ["Cotton", "Oil"],
-    "Des Moines": ["Lead"],
-    "Detroit": ["Corn", "Swine"],
-    "Duluth": ["Cars"],
-    "Fargo": ["Iron", "Coal"],
-    "Houston": ["Oats"],
-    "Jacksonville": ["Oil", "Rice"],
-    "Knoxville": ["Machinery"],
-    "Memphis": ["Tobacco"],
-    "Miami": ["Bauxite"],
-    "Minneapolis": ["Nickel"],
-    "Montreal": ["Cattle"],
-    "New Orleans": ["Fruit"],
-    "New York": ["Corn"],
-    "Norfolk": ["Imports"],
-    "Oklahoma City": ["Tourists"],
-    "Omaha": ["Fish", "Imports"],
-    "Philadelphia": ["Rice"],
-    "Phoenix": ["Oats", "Wheat"],
-    "Pittsburgh": ["Imports"],
-    "Portland, Me.": ["Copper"],
-    "Portland, Ore.": ["Steel"],
-    "Raleigh": ["Wood"],
-    "Regina": ["Copper", "Fish", "Wood"],
-    "Salt Lake City": ["Machinery", "Tobacco"],
-    "San Diego": ["Cattle", "Uranium"],
-    "San Francisco": ["Corn", "Swine"],
-    "Santa Fe": ["Coal", "Sheep"],
-    "Savannah": ["Fruit", "Machinery"],
-    "Seattle": ["Fruit", "Imports", "Sugar"],
-    "St. Louis": ["Coal", "Uranium"],
-    "Sudbury": ["Cotton", "Tobacco"],
-    "Tampa": ["Nickel"],
-    "Toronto": ["Cars", "Machinery"],
-    "Vancouver": ["Fish", "Nickel"],
-    "Winnipeg": ["Oats", "Wheat"]
+    "Atlanta": ["COTTON"],
+    "Billings": ["CATTLE", "SHEEP"],
+    "Birmingham": ["IRON", "STEEL"],
+    "Boise": ["LEAD"],
+    "Boston": ["FISH", "MACHINERY"],
+    "Buffalo": ["MACHINERY"],
+    "Calgary": ["CATTLE", "LEAD"],
+    "Cheyenne": ["CATTLE"],
+    "Chicago": ["TOURISTS"],
+    "Cincinnati": ["COAL", "WHEAT"],
+    "Dallas": ["MACHINERY"],
+    "Denver": ["COTTON", "OIL"],
+    "Des Moines": ["LEAD"],
+    "Detroit": ["CORN", "SWINE"],
+    "Duluth": ["CARS"],
+    "Fargo": ["IRON", "COAL"],
+    "Houston": ["OATS"],
+    "Jacksonville": ["OIL", "RICE"],
+    "Knoxville": ["MACHINERY"],
+    "Memphis": ["TOBACCO"],
+    "Miami": ["BAUXITE"],
+    "Minneapolis": ["NICKEL"],
+    "Montreal": ["CATTLE"],
+    "New Orleans": ["FRUIT"],
+    "New York": ["CORN"],
+    "Norfolk": ["IMPORTS"],
+    "Oklahoma City": ["TOURISTS"],
+    "Omaha": ["FISH", "IMPORTS"],
+    "Philadelphia": ["RICE"],
+    "Phoenix": ["OATS", "WHEAT"],
+    "Pittsburgh": ["IMPORTS"],
+    "Portland, Me.": ["COPPER"],
+    "Portland, Ore.": ["STEEL"],
+    "Raleigh": ["WOOD"],
+    "Regina": ["COPPER", "FISH", "WOOD"],
+    "Salt Lake City": ["MACHINERY", "TOBACCO"],
+    "San Diego": ["CATTLE", "URANIUM"],
+    "San Francisco": ["CORN", "SWINE"],
+    "Santa Fe": ["COAL", "SHEEP"],
+    "Savannah": ["FRUIT", "MACHINERY"],
+    "Seattle": ["FRUIT", "IMPORTS", "SUGAR"],
+    "St. Louis": ["COAL", "URANIUM"],
+    "Sudbury": ["COTTON", "TOBACCO"],
+    "Tampa": ["NICKEL"],
+    "Toronto": ["CARS", "MACHINERY"],
+    "Vancouver": ["FISH", "NICKEL"],
+    "Winnipeg": ["OATS", "WHEAT"]
   };
 
-  // Build reverse index: COMMODITY -> [Cities]
+  const ALL_CITIES = Object.keys(CITY_TO_COMMODITIES).sort();
+  const ALL_COMMODITIES = Object.keys(INITIAL_COMMODITY_COUNTS).sort();
+
   const COMMODITY_TO_CITIES = {};
-  Object.keys(INITIAL_COMMODITY_COUNTS).forEach(c => COMMODITY_TO_CITIES[c] = []);
+  ALL_COMMODITIES.forEach(c => COMMODITY_TO_CITIES[c] = []);
   for (const [city, list] of Object.entries(CITY_TO_COMMODITIES)) {
-    for (const item of list) {
-      const key = item.toUpperCase();
-      if (COMMODITY_TO_CITIES[key]) COMMODITY_TO_CITIES[key].push(city);
+    for (const comm of list) {
+      if (COMMODITY_TO_CITIES[comm]) COMMODITY_TO_CITIES[comm].push(city);
     }
   }
 
-  const STARTING_CASH = 50; // $50M standard Empire Builder starting treasury
+  function titleCase(str) {
+    return str.charAt(0) + str.slice(1).toLowerCase();
+  }
 
   // =========================================================================
   // 2. WEB CRYPTO IDENTITY & SIGNING (ECDSA P-256)
   // =========================================================================
-  let myIdentity = null; // { keyPair, pubJwk, pubB64, fp, name }
+  let myIdentity = null;
 
   async function initIdentity() {
     const savedName = localStorage.getItem('eb_player_name') || `Player-${Math.floor(100 + Math.random() * 900)}`;
     document.getElementById('player-name').value = savedName;
 
-    // Use sessionStorage for keys so separate browser tabs on same device get distinct identities
     const storedPriv = sessionStorage.getItem('eb_priv_jwk');
     const storedPub = sessionStorage.getItem('eb_pub_jwk');
 
@@ -486,8 +617,7 @@
     }
 
     const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
-    const pubRaw = `${pubJwk.x}.${pubJwk.y}`;
-    const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pubRaw));
+    const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${pubJwk.x}.${pubJwk.y}`));
     const fp = Array.from(new Uint8Array(hashBuf)).slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
 
     myIdentity = { keyPair, pubJwk, fp, name: savedName };
@@ -495,7 +625,6 @@
   }
 
   function canonicalTxPayload(tx) {
-    // Deterministic field order excluding signatures
     return JSON.stringify({
       id: tx.id,
       seq: tx.seq,
@@ -503,9 +632,11 @@
       actorFp: tx.actorFp,
       action: tx.action,
       asset: tx.asset,
+      qty: tx.qty,
       cash: tx.cash,
       target: tx.target,
-      memo: tx.memo
+      location: tx.location || '',
+      memo: tx.memo || ''
     });
   }
 
@@ -515,491 +646,4 @@
   }
 
   async function signTx(tx) {
-    const data = new TextEncoder().encode(canonicalTxPayload(tx));
-    const sigBuf = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, myIdentity.keyPair.privateKey, data);
-    return btoa(String.fromCharCode(...new Uint8Array(sigBuf)));
-  }
-
-  async function verifySig(tx, signerFp, sigB64) {
-    const peer = state.players[signerFp];
-    if (!peer || !peer.pubJwk) return false;
-    try {
-      const pubKey = await crypto.subtle.importKey(
-        'jwk', peer.pubJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']
-      );
-      const sigBytes = Uint8Array.from(atob(sigB64), c => c.charCodeAt(0));
-      const data = new TextEncoder().encode(canonicalTxPayload(tx));
-      return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pubKey, sigBytes, data);
-    } catch {
-      return false;
-    }
-  }
-
-  // =========================================================================
-  // 3. DETERMINISTIC LEDGER STATE & REDUCER
-  // =========================================================================
-  const state = {
-    roomId: null,
-    players: {},     // fp -> { fp, name, pubJwk, online }
-    ledger: [],      // committed, hash-chained transactions
-    pending: {}      // txId -> tx object with partial signatures
-  };
-
-  function computeBalances(ledger = state.ledger) {
-    const bank = {
-      cash: Infinity,
-      assets: { ...INITIAL_COMMODITY_COUNTS }
-    };
-    const accounts = {};
-    for (const [fp, p] of Object.entries(state.players)) {
-      accounts[fp] = { name: p.name, cash: STARTING_CASH, assets: {} };
-    }
-
-    const addAsset = (bag, asset, delta) => {
-      if (!asset || asset === 'NONE') return;
-      bag[asset] = (bag[asset] || 0) + delta;
-      if (bag[asset] === 0) delete bag[asset];
-    };
-
-    for (const tx of ledger) {
-      if (!accounts[tx.actorFp]) {
-        accounts[tx.actorFp] = { name: tx.actorName || tx.actorFp, cash: STARTING_CASH, assets: {} };
-      }
-      const actor = accounts[tx.actorFp];
-      const isBank = tx.target === 'BANK';
-      const targetAcc = isBank ? bank : (accounts[tx.target] || (accounts[tx.target] = { name: tx.target, cash: STARTING_CASH, assets: {} }));
-
-      if (tx.action === 'GIVE') {
-        actor.cash -= tx.cash;
-        if (!isBank) targetAcc.cash += tx.cash;
-        addAsset(actor.assets, tx.asset, -1);
-        addAsset(targetAcc.assets, tx.asset, +1);
-      } else if (tx.action === 'GET') {
-        actor.cash += tx.cash;
-        if (!isBank) targetAcc.cash -= tx.cash;
-        addAsset(actor.assets, tx.asset, +1);
-        addAsset(targetAcc.assets, tx.asset, -1);
-      } else if (tx.action === 'DELIVER') {
-        // Atomic contract fulfillment: Actor returns 1 asset to target AND receives $cash from target
-        addAsset(actor.assets, tx.asset, -1);
-        addAsset(targetAcc.assets, tx.asset, +1);
-        actor.cash += tx.cash;
-        if (!isBank) targetAcc.cash -= tx.cash;
-      }
-    }
-
-    return { bank, accounts };
-  }
-
-  function validateBounds(tx) {
-    const { bank, accounts } = computeBalances();
-    const actor = accounts[tx.actorFp];
-    const isBank = tx.target === 'BANK';
-    const targetAcc = isBank ? bank : accounts[tx.target];
-
-    if (!actor) return 'Unknown actor';
-    if (!targetAcc) return 'Unknown target';
-
-    if (tx.action === 'GIVE') {
-      if (actor.cash < tx.cash) return `${actor.name} lacks $${tx.cash}M`;
-      if (tx.asset !== 'NONE' && (actor.assets[tx.asset] || 0) < 1) return `${actor.name} has no ${tx.asset}`;
-    } else if (tx.action === 'GET') {
-      if (!isBank && targetAcc.cash < tx.cash) return `${targetAcc.name} lacks $${tx.cash}M`;
-      if (tx.asset !== 'NONE' && (targetAcc.assets[tx.asset] || 0) < 1) return `Bank/Target out of ${tx.asset}`;
-    } else if (tx.action === 'DELIVER') {
-      if (tx.asset !== 'NONE' && (actor.assets[tx.asset] || 0) < 1) return `${actor.name} doesn't hold ${tx.asset}`;
-      if (!isBank && targetAcc.cash < tx.cash) return `${targetAcc.name} lacks $${tx.cash}M`;
-    }
-    return null;
-  }
-
-  async function getHeadHash() {
-    if (state.ledger.length === 0) return '00000000';
-    const last = state.ledger[state.ledger.length - 1];
-    return (await sha256Hex(JSON.stringify(last))).slice(0, 12);
-  }
-
-  function requiredApprovals() {
-    const mode = document.getElementById('approval-mode').value;
-    const otherPeers = Object.values(state.players).filter(p => p.fp !== myIdentity.fp && p.online).length;
-    if (mode === '0' || otherPeers === 0) return 0;
-    if (mode === 'ALL') return otherPeers;
-    return 1;
-  }
-
-  async function checkAndCommit(tx) {
-    // Count valid non-actor signatures
-    const otherSigners = Object.keys(tx.signatures).filter(fp => fp !== tx.actorFp);
-    const needed = requiredApprovals();
-
-    if (otherSigners.length >= needed) {
-      // Avoid duplicate commits
-      if (!state.ledger.some(committed => committed.id === tx.id)) {
-        state.ledger.push(tx);
-        localStorage.setItem(`eb_ledger_${state.roomId}`, JSON.stringify(state.ledger));
-      }
-      delete state.pending[tx.id];
-    } else {
-      state.pending[tx.id] = tx;
-    }
-    renderAll();
-  }
-
-  // =========================================================================
-  // 4. WEBRTC P2P MESH (TRYSTERO)
-  // =========================================================================
-  let room = null;
-  let sendHello, sendPropose, sendSign, sendSyncState;
-
-  function connectRoom(roomId) {
-    if (room) return;
-    state.roomId = roomId;
-    window.location.hash = `room=${roomId}`;
-
-    // Register self
-    state.players[myIdentity.fp] = {
-      fp: myIdentity.fp,
-      name: myIdentity.name,
-      pubJwk: myIdentity.pubJwk,
-      online: true
-    };
-
-    // Load any cached ledger for this room
-    const cached = localStorage.getItem(`eb_ledger_${roomId}`);
-    if (cached) {
-      try { state.ledger = JSON.parse(cached); } catch {}
-    }
-
-    room = joinRoom({ appId: 'eb-p2p-ledger-v1' }, roomId);
-    [sendHello, listenHello] = room.makeAction('hello');
-    [sendPropose, listenPropose] = room.makeAction('propose');
-    [sendSign, listenSign] = room.makeAction('sign');
-    [sendSyncState, listenSyncState] = room.makeAction('sync');
-
-    const statusEl = document.getElementById('conn-status');
-    statusEl.textContent = `Room: ${roomId}`;
-    statusEl.classList.add('online');
-
-    room.onPeerJoin(peerId => {
-      sendHello({ fp: myIdentity.fp, name: myIdentity.name, pubJwk: myIdentity.pubJwk }, peerId);
-      sendSyncState({ players: state.players, ledger: state.ledger, pending: state.pending }, peerId);
-      renderAll();
-    });
-
-    room.onPeerLeave(() => {
-      renderAll();
-    });
-
-    listenHello((data) => {
-      state.players[data.fp] = { ...data, online: true };
-      renderAll();
-    });
-
-    listenSyncState((data) => {
-      Object.assign(state.players, data.players);
-      if (data.ledger.length > state.ledger.length) {
-        state.ledger = data.ledger;
-        localStorage.setItem(`eb_ledger_${state.roomId}`, JSON.stringify(state.ledger));
-      }
-      Object.assign(state.pending, data.pending);
-      renderAll();
-    });
-
-    listenPropose(async (tx) => {
-      const validAuthor = await verifySig(tx, tx.actorFp, tx.signatures[tx.actorFp]);
-      if (!validAuthor) return;
-      await checkAndCommit(tx);
-    });
-
-    listenSign(async ({ txId, signerFp, sig }) => {
-      const tx = state.pending[txId];
-      if (!tx) return;
-      const valid = await verifySig(tx, signerFp, sig);
-      if (!valid) return;
-      tx.signatures[signerFp] = sig;
-      await checkAndCommit(tx);
-    });
-
-    renderQR(roomId);
-    renderAll();
-  }
-
-  function renderQR(roomId) {
-    const joinUrl = `${window.location.origin}${window.location.pathname}#room=${roomId}`;
-    const wrap = document.getElementById('qr-wrap');
-    const qrDiv = document.getElementById('qrcode');
-    qrDiv.innerHTML = '';
-    new QRCode(qrDiv, { text: joinUrl, width: 180, height: 180 });
-    document.getElementById('qr-url').textContent = joinUrl;
-    wrap.style.display = 'flex';
-    document.getElementById('btn-toggle-qr').style.display = 'inline-block';
-    document.getElementById('btn-toggle-qr').textContent = 'Hide QR';
-  }
-
-  // =========================================================================
-  // 5. UI RENDERING & EVENT HANDLERS
-  // =========================================================================
-  function populateDropdowns() {
-    const assetSel = document.getElementById('tx-asset');
-    const commodities = Object.keys(INITIAL_COMMODITY_COUNTS).sort();
-    assetSel.innerHTML = `<option value="NONE">No Asset</option>` +
-      commodities.map(c => `<option value="${c}">1 ${c}</option>`).join('');
-
-    const lookupCity = document.getElementById('lookup-city');
-    lookupCity.innerHTML = Object.keys(CITY_TO_COMMODITIES).sort()
-      .map(city => `<option value="${city}">${city}</option>`).join('');
-
-    const lookupComm = document.getElementById('lookup-commodity');
-    lookupComm.innerHTML = commodities
-      .map(c => `<option value="${c}">${c}</option>`).join('');
-  }
-
-  function updateTargetDropdown() {
-    const targetSel = document.getElementById('tx-target');
-    const current = targetSel.value;
-    let opts = `<option value="BANK">Bank</option>`;
-    for (const [fp, p] of Object.entries(state.players)) {
-      if (fp !== myIdentity.fp) {
-        opts += `<option value="${fp}">${p.name} (${fp})</option>`;
-      }
-    }
-    targetSel.innerHTML = opts;
-    if (current) targetSel.value = current;
-  }
-
-  function renderAll() {
-    updateTargetDropdown();
-
-    // Peers
-    const peers = Object.values(state.players);
-    document.getElementById('peer-list').innerHTML =
-      `<strong>Players in Mesh (${peers.length}):</strong> ` +
-      peers.map(p => `${p.name} <span class="mono">(${p.fp})</span>`).join(', ');
-
-    // Balances
-    const { bank, accounts } = computeBalances();
-    document.getElementById('chain-head').textContent = `Block #${state.ledger.length}`;
-    const tbody = document.getElementById('balances-body');
-    let rowsHtml = '';
-
-    for (const [fp, acc] of Object.entries(accounts)) {
-      const chips = Object.entries(acc.assets)
-        .map(([k, v]) => `<span class="chip">${v}× ${k}</span>`).join('') || '<span class="mono">Empty</span>';
-      rowsHtml += `
-        <tr>
-          <td><strong>${acc.name}</strong><br><span class="mono">${fp}</span></td>
-          <td><strong>$${acc.cash}M</strong></td>
-          <td>${chips}</td>
-        </tr>`;
-    }
-
-    // Bank Row
-    const bankChips = Object.entries(bank.assets)
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([k, v]) => `<span class="chip">${k}: ${v}</span>`).join('');
-    rowsHtml += `
-      <tr>
-        <td><strong>🏦 BANK</strong></td>
-        <td>∞</td>
-        <td>${bankChips}</td>
-      </tr>`;
-    tbody.innerHTML = rowsHtml;
-
-    // Pending Approvals
-    const pendingArr = Object.values(state.pending);
-    const pendingCard = document.getElementById('pending-card');
-    const pendingList = document.getElementById('pending-list');
-    document.getElementById('pending-count').textContent = pendingArr.length;
-
-    if (pendingArr.length === 0) {
-      pendingCard.style.display = 'none';
-    } else {
-      pendingCard.style.display = 'block';
-      pendingList.innerHTML = pendingArr.map(tx => {
-        const err = validateBounds(tx);
-        const alreadySigned = Boolean(tx.signatures[myIdentity.fp]);
-        const targetLabel = tx.target === 'BANK' ? 'Bank' : (state.players[tx.target]?.name || tx.target);
-        return `
-          <div class="pending-item">
-            <div><strong>${tx.actorName}</strong>: ${tx.action} ${tx.asset !== 'NONE' ? '1 ' + tx.asset : ''} & $${tx.cash}M (${targetLabel})</div>
-            <div class="pending-meta">Memo: ${tx.memo || '—'} • Signatures: ${Object.keys(tx.signatures).length}</div>
-            ${err ? `<div class="error-flag">⚠️ Rule Check Warning: ${err}</div>` : ''}
-            <div class="row" style="margin-top:0.5rem;">
-              ${alreadySigned
-                ? `<span class="mono">Waiting for peer signatures...</span>`
-                : `<button class="approve" data-sign="${tx.id}">Verify & Co-Sign</button>
-                   <button class="reject" data-drop="${tx.id}">Dismiss</button>`}
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    // History
-    const histEl = document.getElementById('tx-history');
-    if (state.ledger.length === 0) {
-      histEl.textContent = 'No committed transactions yet.';
-    } else {
-      histEl.innerHTML = [...state.ledger].reverse().map(tx => {
-        const targetLabel = tx.target === 'BANK' ? 'Bank' : (state.players[tx.target]?.name || tx.target);
-        return `
-          <div class="tx-log-entry">
-            <strong>#${tx.seq}</strong> [${tx.actorName}] ${tx.action} ${tx.asset !== 'NONE' ? tx.asset : ''} $${tx.cash}M ↔ ${targetLabel}
-            ${tx.memo ? `— <em>${tx.memo}</em>` : ''}
-            <br>prev:${tx.prevHash} • sigs:${Object.keys(tx.signatures).join(',')}
-          </div>`;
-      }).join('');
-    }
-
-    renderLookup();
-  }
-
-  function renderLookup() {
-    const { bank } = computeBalances();
-
-    // By City
-    const city = document.getElementById('lookup-city').value;
-    const items = CITY_TO_COMMODITIES[city] || [];
-    document.getElementById('city-output').innerHTML = items.map(name => {
-      const upper = name.toUpperCase();
-      const left = bank.assets[upper] || 0;
-      const max = INITIAL_COMMODITY_COUNTS[upper];
-      return `<button class="pill-action" data-autofill="${upper}">+ Pick up ${name} (${left}/${max} in bank)</button>`;
-    }).join('');
-
-    // By Commodity
-    const comm = document.getElementById('lookup-commodity').value;
-    const cities = COMMODITY_TO_CITIES[comm] || [];
-    const left = bank.assets[comm] || 0;
-    const max = INITIAL_COMMODITY_COUNTS[comm];
-    document.getElementById('commodity-output').innerHTML = `
-      <div style="margin-bottom:0.4rem;"><strong>Bank Supply:</strong> ${left} / ${max} available</div>
-      <div><strong>Pickup Cities:</strong> ${cities.join(', ')}</div>
-      <div style="margin-top:0.45rem;">
-        <button class="pill-action" data-autofill="${comm}">Autofill: GET 1 ${comm} from Bank</button>
-      </div>`;
-  }
-
-  // Wire UI Events
-  document.getElementById('player-name').addEventListener('input', (e) => {
-    myIdentity.name = e.target.value.trim() || myIdentity.fp;
-    localStorage.setItem('eb_player_name', myIdentity.name);
-    if (state.players[myIdentity.fp]) {
-      state.players[myIdentity.fp].name = myIdentity.name;
-      if (sendHello) sendHello({ fp: myIdentity.fp, name: myIdentity.name, pubJwk: myIdentity.pubJwk });
-      renderAll();
-    }
-  });
-
-  document.getElementById('tx-action').addEventListener('change', (e) => {
-    const prep = document.getElementById('tx-prep');
-    if (e.target.value === 'GIVE') prep.textContent = 'TO';
-    else if (e.target.value === 'GET') prep.textContent = 'FROM';
-    else prep.textContent = 'TO / FROM';
-  });
-
-  document.getElementById('btn-host').addEventListener('click', () => {
-    const id = state.roomId || Math.random().toString(36).substring(2, 8).toUpperCase();
-    connectRoom(id);
-  });
-
-  document.getElementById('btn-toggle-qr').addEventListener('click', (e) => {
-    const wrap = document.getElementById('qr-wrap');
-    const hidden = wrap.style.display === 'none';
-    wrap.style.display = hidden ? 'flex' : 'none';
-    e.target.textContent = hidden ? 'Hide QR' : 'Show QR';
-  });
-
-  document.getElementById('btn-copy-link').addEventListener('click', () => {
-    navigator.clipboard.writeText(document.getElementById('qr-url').textContent);
-    alert('Join link copied! Paste into another phone or browser tab.');
-  });
-
-  document.getElementById('btn-reset').addEventListener('click', () => {
-    if (!confirm('Clear all committed transactions in your local ledger?')) return;
-    state.ledger = [];
-    state.pending = {};
-    if (state.roomId) localStorage.removeItem(`eb_ledger_${state.roomId}`);
-    renderAll();
-  });
-
-  document.getElementById('btn-propose').addEventListener('click', async () => {
-    if (!state.roomId) connectRoom(Math.random().toString(36).substring(2, 8).toUpperCase());
-
-    const tx = {
-      id: `${myIdentity.fp}-${Date.now()}`,
-      seq: state.ledger.length + 1,
-      prevHash: await getHeadHash(),
-      actorFp: myIdentity.fp,
-      actorName: myIdentity.name,
-      action: document.getElementById('tx-action').value,
-      asset: document.getElementById('tx-asset').value,
-      cash: Math.max(0, parseInt(document.getElementById('tx-cash').value || '0', 10)),
-      target: document.getElementById('tx-target').value,
-      memo: document.getElementById('tx-memo').value.trim(),
-      signatures: {}
-    };
-
-    const err = validateBounds(tx);
-    if (err && !confirm(`Warning: ${err}. Propose anyway?`)) return;
-
-    tx.signatures[myIdentity.fp] = await signTx(tx);
-    if (sendPropose) sendPropose(tx);
-    await checkAndCommit(tx);
-    document.getElementById('tx-memo').value = '';
-  });
-
-  document.getElementById('pending-list').addEventListener('click', async (e) => {
-    const signId = e.target.getAttribute('data-sign');
-    const dropId = e.target.getAttribute('data-drop');
-    if (signId && state.pending[signId]) {
-      const tx = state.pending[signId];
-      const sig = await signTx(tx);
-      tx.signatures[myIdentity.fp] = sig;
-      if (sendSign) sendSign({ txId: signId, signerFp: myIdentity.fp, sig });
-      await checkAndCommit(tx);
-    } else if (dropId) {
-      delete state.pending[dropId];
-      renderAll();
-    }
-  });
-
-  // Lookup Tabs & Autofill
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const tab = btn.getAttribute('data-tab');
-      document.getElementById('tab-by-city').style.display = tab === 'by-city' ? 'block' : 'none';
-      document.getElementById('tab-by-commodity').style.display = tab === 'by-commodity' ? 'block' : 'none';
-    });
-  });
-
-  document.getElementById('lookup-city').addEventListener('change', renderLookup);
-  document.getElementById('lookup-commodity').addEventListener('change', renderLookup);
-
-  document.addEventListener('click', (e) => {
-    const comm = e.target.getAttribute('data-autofill');
-    if (!comm) return;
-    document.getElementById('tx-action').value = 'GET';
-    document.getElementById('tx-prep').textContent = 'FROM';
-    document.getElementById('tx-asset').value = comm;
-    document.getElementById('tx-cash').value = 0;
-    document.getElementById('tx-target').value = 'BANK';
-    document.getElementById('tx-memo').value = `Picked up ${comm}`;
-  });
-
-  // Boot
-  (async function boot() {
-    populateDropdowns();
-    await initIdentity();
-    renderAll();
-
-    // Auto-join if opened via QR link (#room=...)
-    const match = window.location.hash.match(/room=([A-Za-z0-9_-]+)/);
-    if (match) {
-      connectRoom(match[1]);
-    }
-  })();
-</script>
-</body>
-</html>
+    const data = new TextEncoder().encode(can
