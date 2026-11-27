@@ -63,6 +63,7 @@
       letter-spacing: 0.03em;
     }
     .badge.online { color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
+    .badge.warn { color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
     main {
       max-width: 740px;
       margin: 0 auto;
@@ -177,6 +178,8 @@
       flex-direction: column;
       gap: 0.6rem;
       margin-top: 0.7rem;
+      max-height: 360px;
+      overflow-y: auto;
     }
     .entity-card {
       background: var(--bg);
@@ -362,7 +365,7 @@
           <label>Room Code (Create or Join)</label>
           <div class="row" style="flex-wrap:nowrap;">
             <input id="room-code-input" class="code-input" type="text" maxlength="10" placeholder="e.g. TRAIN1" style="width:100%;" />
-            <button id="btn-gen-code" class="secondary sm" title="Random Code">🎲</button>
+            <button id="btn-gen-code" type="button" class="secondary sm" title="Random Code">🎲</button>
           </div>
         </div>
         <div class="field-group">
@@ -381,17 +384,18 @@
 
       <div class="row" style="justify-content: space-between;">
         <div class="row">
-          <button id="btn-join-room">Start / Join Game</button>
-          <button id="btn-copy-code" class="secondary sm" style="display:none;">Copy Code</button>
+          <button id="btn-join-room" type="button">Start / Join Game</button>
+          <button id="btn-copy-code" type="button" class="secondary sm" style="display:none;">Copy Code</button>
         </div>
-        <button id="btn-reset" class="reject sm">Reset Ledger</button>
+        <button id="btn-reset" type="button" class="reject sm">Reset Ledger</button>
       </div>
+      <div id="net-diag" class="mono" style="margin-top:0.55rem;"></div>
     </div>
 
     <div id="setup-collapsed-bar" style="display:none;">
       <div id="setup-summary">
         <span id="summary-text"></span>
-        <button id="btn-expand-setup" class="secondary sm">Edit Setup</button>
+        <button id="btn-expand-setup" type="button" class="secondary sm">Edit Setup</button>
       </div>
     </div>
   </section>
@@ -400,11 +404,12 @@
   <section class="card">
     <div class="card-header">
       <h2>2. City & Commodity Lookup</h2>
-      <span class="mono">Tap card buttons to seed TX</span>
+      <span class="mono">Type or pick below to seed TX</span>
     </div>
     <div class="search-box">
-      <input id="unified-search" type="search" placeholder="Type a city or commodity (e.g. Chicago, Coal, Denver, Machinery)..." autocomplete="off" />
-      <button id="btn-clear-search" class="secondary sm" style="display:none;">Clear</button>
+      <input id="unified-search" type="text" list="eb-datalist" placeholder="Type a city or commodity (e.g. Chicago, Coal, Denver, Machinery)..." autocomplete="off" />
+      <datalist id="eb-datalist"></datalist>
+      <button id="btn-clear-search" type="button" class="secondary sm" style="display:none;">Clear</button>
     </div>
     <div id="search-results" class="search-results"></div>
   </section>
@@ -426,9 +431,9 @@
     </div>
 
     <div class="mode-tabs">
-      <button class="mode-tab active" data-mode="PICKUP">📦 Pick Up</button>
-      <button class="mode-tab" data-mode="DROPOFF">💰 Drop Off</button>
-      <button class="mode-tab" data-mode="ARBITRARY">⇄ Transfer / Pay</button>
+      <button type="button" class="mode-tab active" data-mode="PICKUP">📦 Pick Up</button>
+      <button type="button" class="mode-tab" data-mode="DROPOFF">💰 Drop Off</button>
+      <button type="button" class="mode-tab" data-mode="ARBITRARY">⇄ Transfer / Pay</button>
     </div>
 
     <!-- MODE A: PICK UP -->
@@ -472,8 +477,8 @@
     </div>
 
     <div class="row" style="margin-top: 0.75rem; justify-content: space-between;">
-      <button id="btn-clear-seed" class="secondary sm" style="display:none;">Reset Filter</button>
-      <button id="btn-propose" style="margin-left:auto;">Sign & Propose</button>
+      <button id="btn-clear-seed" type="button" class="secondary sm" style="display:none;">Reset Filter</button>
+      <button id="btn-propose" type="button" style="margin-left:auto;">Sign & Propose</button>
     </div>
   </section>
 
@@ -508,11 +513,9 @@
   </section>
 </main>
 
-<script type="module">
-  import { joinRoom } from 'https://esm.sh/trystero@0.20.0/torrent';
-
+<script>
   // =========================================================================
-  // 1. HARDCODED EMPIRE BUILDER DATA
+  // 1. HARDCODED EMPIRE BUILDER DATA (Zero external dependencies needed to boot)
   // =========================================================================
   const INITIAL_COMMODITY_COUNTS = {
     BAUXITE: 3, CARS: 4, CATTLE: 4, COAL: 3, COPPER: 4, CORN: 3,
@@ -588,62 +591,45 @@
   }
 
   // =========================================================================
-  // 2. WEB CRYPTO IDENTITY & SIGNING (ECDSA P-256)
+  // 2. WEB CRYPTO IDENTITY & SIGNING (With graceful HTTP/file:// fallback)
   // =========================================================================
-  let myIdentity = null;
+  let myIdentity = {
+    keyPair: null,
+    pubJwk: null,
+    fp: Math.random().toString(16).slice(2, 10),
+    name: 'Player'
+  };
 
   async function initIdentity() {
     const savedName = localStorage.getItem('eb_player_name') || `Player-${Math.floor(100 + Math.random() * 900)}`;
     document.getElementById('player-name').value = savedName;
+    myIdentity.name = savedName;
 
-    const storedPriv = sessionStorage.getItem('eb_priv_jwk');
-    const storedPub = sessionStorage.getItem('eb_pub_jwk');
+    try {
+      if (!window.crypto || !window.crypto.subtle) throw new Error('SubtleCrypto unavailable');
+      const storedPriv = sessionStorage.getItem('eb_priv_jwk');
+      const storedPub = sessionStorage.getItem('eb_pub_jwk');
 
-    let keyPair;
-    if (storedPriv && storedPub) {
-      const privateKey = await crypto.subtle.importKey(
-        'jwk', JSON.parse(storedPriv), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']
-      );
-      const publicKey = await crypto.subtle.importKey(
-        'jwk', JSON.parse(storedPub), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']
-      );
-      keyPair = { privateKey, publicKey };
-    } else {
-      keyPair = await crypto.subtle.generateKey(
-        { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
-      );
-      sessionStorage.setItem('eb_priv_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.privateKey)));
-      sessionStorage.setItem('eb_pub_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.publicKey)));
-    }
+      let keyPair;
+      if (storedPriv && storedPub) {
+        const privateKey = await crypto.subtle.importKey(
+          'jwk', JSON.parse(storedPriv), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']
+        );
+        const publicKey = await crypto.subtle.importKey(
+          'jwk', JSON.parse(storedPub), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']
+        );
+        keyPair = { privateKey, publicKey };
+      } else {
+        keyPair = await crypto.subtle.generateKey(
+          { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
+        );
+        sessionStorage.setItem('eb_priv_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.privateKey)));
+        sessionStorage.setItem('eb_pub_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.publicKey)));
+      }
 
-    const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
-    const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${pubJwk.x}.${pubJwk.y}`));
-    const fp = Array.from(new Uint8Array(hashBuf)).slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
+      const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
+      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${pubJwk.x}.${pubJwk.y}`));
+      const fp = Array.from(new Uint8Array(hashBuf)).slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
 
-    myIdentity = { keyPair, pubJwk, fp, name: savedName };
-    document.getElementById('my-fp').textContent = `ID: ${fp}`;
-  }
-
-  function canonicalTxPayload(tx) {
-    return JSON.stringify({
-      id: tx.id,
-      seq: tx.seq,
-      prevHash: tx.prevHash,
-      actorFp: tx.actorFp,
-      action: tx.action,
-      asset: tx.asset,
-      qty: tx.qty,
-      cash: tx.cash,
-      target: tx.target,
-      location: tx.location || '',
-      memo: tx.memo || ''
-    });
-  }
-
-  async function sha256Hex(str) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  async function signTx(tx) {
-    const data = new TextEncoder().encode(can
+      myIdentity = { keyPair, pubJwk, fp, name: savedName };
+    } catch (
