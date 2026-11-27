@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Empire Bank — P2P Game Ledger</title>
+  <title>Empire Bank — P2P Game Ledger (v0.5)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -32,26 +32,40 @@
     header {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1rem;
+      padding: 0.7rem 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       position: sticky;
       top: 0;
       z-index: 30;
+      gap: 0.5rem;
     }
     header h1 {
       margin: 0;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
       display: flex;
       align-items: center;
       gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .version-ticker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.42rem;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      letter-spacing: 0.04em;
     }
     .header-right {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.4rem;
+      flex-shrink: 0;
     }
     .badge {
       font-size: 0.75rem;
@@ -82,6 +96,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 0.7rem;
+      gap: 0.5rem;
     }
     .card-header h2 {
       margin: 0;
@@ -120,7 +135,6 @@
     button.secondary { background: var(--surface-alt); border: 1px solid var(--border); }
     button.approve { background: #15803d; }
     button.reject { background: #b91c1c; }
-    button.warn { background: #b45309; }
     button.sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
     button.xs { padding: 0.2rem 0.45rem; font-size: 0.72rem; }
     button:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
@@ -129,6 +143,39 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.76rem;
       color: var(--muted);
+    }
+
+    /* Diagnostic Console Drawer */
+    #diag-card {
+      border-color: #64748b;
+      background: #090d16;
+    }
+    #diag-log-box {
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 0.6rem;
+      max-height: 240px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-line { margin-bottom: 0.22rem; border-bottom: 1px solid rgba(51,65,85,0.35); padding-bottom: 0.18rem; }
+    .log-info { color: #cbd5e1; }
+    .log-net { color: #38bdf8; }
+    .log-warn { color: #fbbf24; }
+    .log-err { color: #f87171; font-weight: 600; }
+    .diag-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      margin-left: 4px;
+      vertical-align: middle;
     }
 
     /* Setup Panel */
@@ -356,14 +403,34 @@
 <body>
 
 <header>
-  <h1>🚂 Empire Bank</h1>
+  <h1>
+    <span>🚂 Empire Bank</span>
+    <span class="version-ticker" id="app-version">v0.5</span>
+  </h1>
   <div class="header-right">
     <span id="conn-status" class="badge">Not Joined</span>
+    <button id="btn-toggle-logs" class="secondary sm" title="Toggle Diagnostic Logs">
+      Logs<span id="err-dot" class="diag-dot" style="display:none;"></span>
+    </button>
     <button id="btn-toggle-setup" class="secondary sm">Setup</button>
   </div>
 </header>
 
 <main>
+  <!-- 0. DEFAULT-HIDDEN DIAGNOSTIC CONSOLE MIRROR -->
+  <section class="card" id="diag-card" style="display:none;">
+    <div class="card-header">
+      <h2>🛠️ Diagnostic Console & WebRTC Mirror</h2>
+      <div class="row">
+        <button id="btn-copy-logs" type="button" class="secondary xs">Copy Logs</button>
+        <button id="btn-clear-logs" type="button" class="secondary xs">Clear</button>
+        <button id="btn-close-logs" type="button" class="secondary xs">Hide</button>
+      </div>
+    </div>
+    <div class="mono" id="env-summary" style="margin-bottom:0.45rem;"></div>
+    <div id="diag-log-box"></div>
+  </section>
+
   <!-- 1. COLLAPSIBLE GAME SETUP & ROOM CODE LOBBY -->
   <section class="card" id="setup-card">
     <div class="card-header">
@@ -405,7 +472,6 @@
         </div>
         <button id="btn-reset" type="button" class="reject sm">Reset Ledger</button>
       </div>
-      <div id="net-diag" class="mono" style="margin-top:0.55rem;"></div>
     </div>
 
     <div id="setup-collapsed-bar" style="display:none;">
@@ -530,118 +596,58 @@
   </section>
 </main>
 
-<script type="module">
-  import { joinRoom } from 'https://esm.run/trystero/torrent';
+<!-- EARLY CONSOLE MIRROR & GLOBAL ERROR HOOK (Captures module import & boot errors) -->
+<script>
+  (function () {
+    const APP_VERSION = 'v0.5';
+    const logEntries = [];
+    const maxLogs = 250;
 
-  // =========================================================================
-  // 1. HARDCODED EMPIRE BUILDER DATA
-  // =========================================================================
-  const INITIAL_COMMODITY_COUNTS = {
-    BAUXITE: 3, CARS: 4, CATTLE: 4, COAL: 3, COPPER: 4, CORN: 3,
-    COTTON: 4, FISH: 4, FRUIT: 3, IMPORTS: 4, IRON: 3, LEAD: 4,
-    MACHINERY: 5, NICKEL: 3, OATS: 3, OIL: 4, RICE: 3, SHEEP: 3,
-    STEEL: 4, SUGAR: 3, SWINE: 3, TOBACCO: 4, TOURISTS: 3,
-    URANIUM: 3, WHEAT: 4, WOOD: 4
-  };
-
-  const CITY_TO_COMMODITIES = {
-    "Atlanta": ["COTTON"],
-    "Billings": ["CATTLE", "SHEEP"],
-    "Birmingham": ["IRON", "STEEL"],
-    "Boise": ["LEAD"],
-    "Boston": ["FISH", "MACHINERY"],
-    "Buffalo": ["MACHINERY"],
-    "Calgary": ["CATTLE", "LEAD"],
-    "Cheyenne": ["CATTLE"],
-    "Chicago": ["TOURISTS"],
-    "Cincinnati": ["COAL", "WHEAT"],
-    "Dallas": ["MACHINERY"],
-    "Denver": ["COTTON", "OIL"],
-    "Des Moines": ["LEAD"],
-    "Detroit": ["CORN", "SWINE"],
-    "Duluth": ["CARS"],
-    "Fargo": ["IRON", "COAL"],
-    "Houston": ["OATS"],
-    "Jacksonville": ["OIL", "RICE"],
-    "Knoxville": ["MACHINERY"],
-    "Memphis": ["TOBACCO"],
-    "Miami": ["BAUXITE"],
-    "Minneapolis": ["NICKEL"],
-    "Montreal": ["CATTLE"],
-    "New Orleans": ["FRUIT"],
-    "New York": ["CORN"],
-    "Norfolk": ["IMPORTS"],
-    "Oklahoma City": ["TOURISTS"],
-    "Omaha": ["FISH", "IMPORTS"],
-    "Philadelphia": ["RICE"],
-    "Phoenix": ["OATS", "WHEAT"],
-    "Pittsburgh": ["IMPORTS"],
-    "Portland, Me.": ["COPPER"],
-    "Portland, Ore.": ["STEEL"],
-    "Raleigh": ["WOOD"],
-    "Regina": ["COPPER", "FISH", "WOOD"],
-    "Salt Lake City": ["MACHINERY", "TOBACCO"],
-    "San Diego": ["CATTLE", "URANIUM"],
-    "San Francisco": ["CORN", "SWINE"],
-    "Santa Fe": ["COAL", "SHEEP"],
-    "Savannah": ["FRUIT", "MACHINERY"],
-    "Seattle": ["FRUIT", "IMPORTS", "SUGAR"],
-    "St. Louis": ["COAL", "URANIUM"],
-    "Sudbury": ["COTTON", "TOBACCO"],
-    "Tampa": ["NICKEL"],
-    "Toronto": ["CARS", "MACHINERY"],
-    "Vancouver": ["FISH", "NICKEL"],
-    "Winnipeg": ["OATS", "WHEAT"]
-  };
-
-  const ALL_CITIES = Object.keys(CITY_TO_COMMODITIES).sort();
-  const ALL_COMMODITIES = Object.keys(INITIAL_COMMODITY_COUNTS).sort();
-
-  const COMMODITY_TO_CITIES = {};
-  ALL_COMMODITIES.forEach(c => COMMODITY_TO_CITIES[c] = []);
-  for (const [city, list] of Object.entries(CITY_TO_COMMODITIES)) {
-    for (const comm of list) {
-      if (COMMODITY_TO_CITIES[comm]) COMMODITY_TO_CITIES[comm].push(city);
-    }
-  }
-
-  function titleCase(str) {
-    return str.charAt(0) + str.slice(1).toLowerCase();
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  // =========================================================================
-  // 2. WEB CRYPTO ECDSA IDENTITY & SIGNING (Matches v1 structure)
-  // =========================================================================
-  let myIdentity = null;
-
-  async function initIdentity() {
-    const storedPriv = sessionStorage.getItem('eb_priv_jwk');
-    const storedPub = sessionStorage.getItem('eb_pub_jwk');
-    let keyPair;
-
-    if (storedPriv && storedPub) {
-      const privateKey = await crypto.subtle.importKey(
-        'jwk', JSON.parse(storedPriv), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']
-      );
-      const publicKey = await crypto.subtle.importKey(
-        'jwk', JSON.parse(storedPub), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']
-      );
-      keyPair = { privateKey, publicKey };
-    } else {
-      keyPair = await crypto.subtle.generateKey(
-        { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
-      );
-      sessionStorage.setItem('eb_priv_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.privateKey)));
-      sessionStorage.setItem('eb_pub_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.publicKey)));
+    function fmtArg(arg) {
+      if (arg instanceof Error) return `${arg.name}: ${arg.message}
+${arg.stack || ''}`;
+      if (typeof arg === 'object' && arg !== null) {
+        try { return JSON.stringify(arg); } catch { return String(arg); }
+      }
+      return String(arg);
     }
 
-    const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
-    const hashBuf = await crypto.subtle.digest('SHA-25
+    function pushLog(level, args) {
+      const ts = new Date().toISOString().split('T')[1].replace('Z', '');
+      const text = Array.from(args).map(fmtArg).join(' ');
+      logEntries.push({ ts, level, text });
+      if (logEntries.length > maxLogs) logEntries.shift();
+
+      const box = document.getElementById('diag-log-box');
+      if (box) {
+        const div = document.createElement('div');
+        div.className = `log-line log-${level}`;
+        div.textContent = `[${ts}] [${level.toUpperCase()}] ${text}`;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      if (level === 'err') {
+        const dot = document.getElementById('err-dot');
+        if (dot) dot.style.display = 'inline-block';
+      }
+    }
+
+    window.__ebLog = (level, ...args) => pushLog(level, args);
+    window.__ebGetLogs = () => logEntries.map(e => `[${e.ts}] [${e.level.toUpperCase()}] ${e.text}`).join('
+');
+    window.__ebClearLogs = () => {
+      logEntries.length = 0;
+      const box = document.getElementById('diag-log-box');
+      if (box) box.innerHTML = '';
+      const dot = document.getElementById('err-dot');
+      if (dot) dot.style.display = 'none';
+    };
+
+    const origLog = console.log.bind(console);
+    const origWarn = console.warn.bind(console);
+    const origError = console.error.bind(console);
+
+    console.log = (...args) => { origLog(...args); pushLog('info', args); };
+    console.warn = (...args) => { origWarn(...args); pushLog('warn', args); };
+    console.error = (...args) => { origError(...args); pushLog('err', arg
