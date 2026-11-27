@@ -63,7 +63,6 @@
       letter-spacing: 0.03em;
     }
     .badge.online { color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
-    .badge.warn { color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
     main {
       max-width: 740px;
       margin: 0 auto;
@@ -121,7 +120,9 @@
     button.secondary { background: var(--surface-alt); border: 1px solid var(--border); }
     button.approve { background: #15803d; }
     button.reject { background: #b91c1c; }
+    button.warn { background: #b45309; }
     button.sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+    button.xs { padding: 0.2rem 0.45rem; font-size: 0.72rem; }
     button:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
 
     .mono {
@@ -244,7 +245,7 @@
       flex-wrap: wrap;
     }
 
-    /* Multi-Mode IFTTT Transaction Builder */
+    /* Multi-Sentence IFTTT Transaction Builder */
     .mode-tabs {
       display: flex;
       gap: 0.35rem;
@@ -330,11 +331,26 @@
       margin: 0.1rem 0.2rem 0.1rem 0;
     }
     .tx-log-entry {
-      padding: 0.5rem 0;
+      padding: 0.55rem 0;
       border-bottom: 1px solid var(--surface-alt);
       font-size: 0.83rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.6rem;
     }
     .tx-log-entry:last-child { border-bottom: none; }
+    .tx-log-main { flex: 1; }
+    .reverted-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--amber);
+      font-weight: 700;
+      margin-left: 0.35rem;
+    }
   </style>
 </head>
 <body>
@@ -502,20 +518,23 @@
     </div>
   </section>
 
-  <!-- 6. APPEND-ONLY AUDIT LOG -->
+  <!-- 6. APPEND-ONLY AUDIT LOG WITH REVERT SEEDING -->
   <section class="card">
     <div class="card-header">
       <h2>5. Signed Transaction History</h2>
+      <span class="mono">Click Revert to seed inverse TX</span>
     </div>
-    <div id="tx-history" class="mono" style="max-height: 230px; overflow-y: auto;">
+    <div id="tx-history" class="mono" style="max-height: 280px; overflow-y: auto;">
       No committed transactions yet.
     </div>
   </section>
 </main>
 
-<script>
+<script type="module">
+  import { joinRoom } from 'https://esm.run/trystero/torrent';
+
   // =========================================================================
-  // 1. HARDCODED EMPIRE BUILDER DATA (Zero external dependencies needed to boot)
+  // 1. HARDCODED EMPIRE BUILDER DATA
   // =========================================================================
   const INITIAL_COMMODITY_COUNTS = {
     BAUXITE: 3, CARS: 4, CATTLE: 4, COAL: 3, COPPER: 4, CORN: 3,
@@ -590,46 +609,39 @@
     return str.charAt(0) + str.slice(1).toLowerCase();
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   // =========================================================================
-  // 2. WEB CRYPTO IDENTITY & SIGNING (With graceful HTTP/file:// fallback)
+  // 2. WEB CRYPTO ECDSA IDENTITY & SIGNING (Matches v1 structure)
   // =========================================================================
-  let myIdentity = {
-    keyPair: null,
-    pubJwk: null,
-    fp: Math.random().toString(16).slice(2, 10),
-    name: 'Player'
-  };
+  let myIdentity = null;
 
   async function initIdentity() {
-    const savedName = localStorage.getItem('eb_player_name') || `Player-${Math.floor(100 + Math.random() * 900)}`;
-    document.getElementById('player-name').value = savedName;
-    myIdentity.name = savedName;
+    const storedPriv = sessionStorage.getItem('eb_priv_jwk');
+    const storedPub = sessionStorage.getItem('eb_pub_jwk');
+    let keyPair;
 
-    try {
-      if (!window.crypto || !window.crypto.subtle) throw new Error('SubtleCrypto unavailable');
-      const storedPriv = sessionStorage.getItem('eb_priv_jwk');
-      const storedPub = sessionStorage.getItem('eb_pub_jwk');
+    if (storedPriv && storedPub) {
+      const privateKey = await crypto.subtle.importKey(
+        'jwk', JSON.parse(storedPriv), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']
+      );
+      const publicKey = await crypto.subtle.importKey(
+        'jwk', JSON.parse(storedPub), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']
+      );
+      keyPair = { privateKey, publicKey };
+    } else {
+      keyPair = await crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
+      );
+      sessionStorage.setItem('eb_priv_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.privateKey)));
+      sessionStorage.setItem('eb_pub_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.publicKey)));
+    }
 
-      let keyPair;
-      if (storedPriv && storedPub) {
-        const privateKey = await crypto.subtle.importKey(
-          'jwk', JSON.parse(storedPriv), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']
-        );
-        const publicKey = await crypto.subtle.importKey(
-          'jwk', JSON.parse(storedPub), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']
-        );
-        keyPair = { privateKey, publicKey };
-      } else {
-        keyPair = await crypto.subtle.generateKey(
-          { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
-        );
-        sessionStorage.setItem('eb_priv_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.privateKey)));
-        sessionStorage.setItem('eb_pub_jwk', JSON.stringify(await crypto.subtle.exportKey('jwk', keyPair.publicKey)));
-      }
-
-      const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
-      const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${pubJwk.x}.${pubJwk.y}`));
-      const fp = Array.from(new Uint8Array(hashBuf)).slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
-
-      myIdentity = { keyPair, pubJwk, fp, name: savedName };
-    } catch (
+    const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
+    const hashBuf = await crypto.subtle.digest('SHA-25
