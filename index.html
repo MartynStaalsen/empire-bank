@@ -64,8 +64,14 @@
 
     <!-- Base Setup Panel (only shown when not in a game) -->
     <div id="setup-panel" class="border-t border-slate-800 bg-slate-900/98">
-      <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="max-w-3xl mx-auto px-3 sm:px-6 py-4 space-y-3">
+        <!-- Host / Join Switch -->
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs sm:text-sm font-semibold">
+          <button id="setup-tab-host" type="button" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white transition">Host Game</button>
+          <button id="setup-tab-join" type="button" class="flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition">Join Game</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <!-- Player Identity -->
           <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
@@ -76,7 +82,7 @@
               <label for="input-player-name" class="block text-xs text-slate-300 mb-1">Player Name</label>
               <input id="input-player-name" type="text" maxlength="24" placeholder="e.g. Martyn" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
             </div>
-            <div>
+            <div id="setup-verify-wrap">
               <label for="select-verify-mode" class="block text-xs text-slate-300 mb-1">Ledger Verification</label>
               <select id="select-verify-mode" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500">
                 <option value="instant">Instant Signed (Trust + ECDSA)</option>
@@ -85,17 +91,19 @@
             </div>
           </div>
 
-          <!-- Host / Create Game -->
-          <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
-            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400 block">2A. Host New Game</span>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label for="input-host-code" class="block text-xs text-slate-300 mb-1">Room Code</label>
-                <input id="input-host-code" type="text" maxlength="12" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:outline-none focus:border-emerald-500" />
-              </div>
-              <div>
-                <label for="input-start-cash" class="block text-xs text-slate-300 mb-1">Start Cash ($M)</label>
-                <input id="input-start-cash" type="number" min="0" max="500" value="40" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <!-- Host Card -->
+          <div id="setup-card-host" class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
+            <div class="space-y-2.5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400 block">2. Host New Game</span>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="input-host-code" class="block text-xs text-slate-300 mb-1">Room Code</label>
+                  <input id="input-host-code" type="text" maxlength="12" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label for="input-start-cash" class="block text-xs text-slate-300 mb-1">Start Cash ($M)</label>
+                  <input id="input-start-cash" type="number" min="0" max="500" value="40" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+                </div>
               </div>
             </div>
             <div class="flex gap-2 pt-0.5">
@@ -110,10 +118,10 @@
             </div>
           </div>
 
-          <!-- Join Existing Game -->
-          <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
+          <!-- Join Card -->
+          <div id="setup-card-join" class="hidden bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
             <div class="space-y-2.5">
-              <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 block">2B. Join Existing Game</span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 block">2. Join Existing Game</span>
               <div>
                 <label for="input-join-code" class="block text-xs text-slate-300 mb-1">Enter Room Code</label>
                 <input id="input-join-code" type="text" maxlength="12" placeholder="e.g. W8BCNW" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:outline-none focus:border-sky-500" />
@@ -1071,7 +1079,21 @@
 
       try {
         const mod = await loadTrysteroDefault();
-        trysteroRoom = mod.joinRoom({ appId: 'empire-bank-p2p-v2' }, state.roomCode);
+        trysteroRoom = mod.joinRoom({
+          appId: 'empire-bank-p2p-v2',
+          turnConfig: [
+            {
+              urls: [
+                'turn:openrelay.metered.ca:80',
+                'turn:openrelay.metered.ca:80?transport=tcp',
+                'turn:openrelay.metered.ca:443',
+                'turns:openrelay.metered.ca:443?transport=tcp'
+              ],
+              username: 'openrelayproject',
+              credential: 'openrelayproject'
+            }
+          ]
+        }, state.roomCode);
 
         if (typeof trysteroRoom.onError === 'function') {
           trysteroRoom.onError((err) => {
@@ -2021,12 +2043,29 @@
         if (rawLast) lastSession = JSON.parse(rawLast);
       } catch (e) {}
 
+      function setSetupMode(mode) {
+        const isHost = mode === 'host';
+        document.getElementById('setup-card-host').classList.toggle('hidden', !isHost);
+        document.getElementById('setup-card-join').classList.toggle('hidden', isHost);
+        document.getElementById('setup-verify-wrap').classList.toggle('hidden', !isHost);
+        document.getElementById('setup-tab-host').className = isHost
+          ? 'flex-1 py-2 rounded-lg bg-emerald-600 text-white transition'
+          : 'flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition';
+        document.getElementById('setup-tab-join').className = !isHost
+          ? 'flex-1 py-2 rounded-lg bg-sky-600 text-white transition'
+          : 'flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition';
+      }
+
+      document.getElementById('setup-tab-host').addEventListener('click', () => setSetupMode('host'));
+      document.getElementById('setup-tab-join').addEventListener('click', () => setSetupMode('join'));
+
       if (hashRoom && hashName) {
         const code = hashRoom.toUpperCase();
         const cached = loadSessionCache(code);
         connectP2PRoom(code, Boolean(cached?.isHost), { restoreFromCache: true });
       } else if (hashRoom && !hashName) {
-        // Scanned QR code / shared link: pre-fill code and prompt for username on Setup screen
+        // Scanned QR code / shared link: switch to Join mode, hide Host, pre-fill code, and focus Player Name
+        setSetupMode('join');
         const nameInp = document.getElementById('input-player-name');
         nameInp.classList.add('ring-2', 'ring-amber-400', 'border-amber-400');
         nameInp.focus();
