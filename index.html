@@ -56,6 +56,10 @@
           <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Share</span>
         </button>
+        <button id="btn-reopen-setup" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+          <i data-lucide="sliders" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Setup</span>
+        </button>
         <button id="btn-manage-game" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition" title="Manage players, save or load game">
           <i data-lucide="settings" class="w-3.5 h-3.5 text-amber-400"></i>
           <span class="hidden sm:inline">Manage</span>
@@ -70,10 +74,15 @@
     <!-- Base Setup Panel (only shown when not in a game) -->
     <div id="setup-panel" class="border-t border-slate-800 bg-slate-900/98">
       <div class="max-w-3xl mx-auto px-3 sm:px-6 py-4 space-y-3">
-        <!-- Host / Join Switch -->
-        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs sm:text-sm font-semibold">
-          <button id="setup-tab-host" type="button" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white transition">Host Game</button>
-          <button id="setup-tab-join" type="button" class="flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition">Join Game</button>
+        <!-- Host / Join Switch + Red Close Button -->
+        <div class="flex items-center gap-2">
+          <div class="flex-1 flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs sm:text-sm font-semibold">
+            <button id="setup-tab-host" type="button" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white transition">Host Game</button>
+            <button id="setup-tab-join" type="button" class="flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition">Join Game</button>
+          </div>
+          <button id="btn-close-setup" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition" title="Close setup">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
         </div>
 
         <!-- Top Join Button (visible above keyboard when joining) -->
@@ -1431,11 +1440,13 @@
         gameView.classList.remove('hidden');
         leaveBtn.classList.remove('hidden');
         manageBtn.classList.remove('hidden');
+        document.getElementById('btn-reopen-setup').classList.add('hidden');
       } else {
         setupPanel.classList.remove('hidden');
         gameView.classList.add('hidden');
         leaveBtn.classList.add('hidden');
         manageBtn.classList.add('hidden');
+        document.getElementById('btn-reopen-setup').classList.add('hidden');
       }
 
       const qrBtn = document.getElementById('btn-show-qr');
@@ -2328,6 +2339,14 @@
           : 'flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition';
       }
 
+      document.getElementById('btn-close-setup').addEventListener('click', () => {
+        document.getElementById('setup-panel').classList.add('hidden');
+        document.getElementById('btn-reopen-setup').classList.remove('hidden');
+      });
+      document.getElementById('btn-reopen-setup').addEventListener('click', () => {
+        document.getElementById('setup-panel').classList.remove('hidden');
+        document.getElementById('btn-reopen-setup').classList.add('hidden');
+      });
       document.getElementById('setup-tab-host').addEventListener('click', () => setSetupMode('host'));
       document.getElementById('setup-tab-join').addEventListener('click', () => setSetupMode('join'));
       document.getElementById('input-join-code').addEventListener('input', (e) => {
