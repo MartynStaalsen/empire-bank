@@ -195,10 +195,10 @@
         </div>
       </div>
 
-      <!-- Seeded Context Banner -->
+      <!-- Active Selection / Filter Banner -->
       <div id="seed-banner" class="hidden flex items-center justify-between px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
         <span id="seed-banner-text"></span>
-        <button id="btn-clear-seed" type="button" class="text-amber-200 hover:text-white underline ml-2">Reset Filters</button>
+        <button id="btn-clear-seed" type="button" class="text-amber-200 hover:text-white underline ml-2">Clear Selection</button>
       </div>
 
       <!-- MODE A: PICK UP -->
@@ -403,10 +403,11 @@
       explorerFilter: 'all', // 'all' | 'commodities' | 'cities'
       searchQuery: '',
       txTab: 'pickup', // 'pickup' | 'dropoff' | 'arbitrary'
-      seed: {
-        type: null, // 'city' | 'commodity' | null
-        mode: null, // 'pickup' | 'dropoff' | null
-        value: null
+      txSelections: {
+        pickupComm: '',
+        pickupCity: '',
+        dropoffComm: '',
+        dropoffCity: ''
       },
       setupCollapsed: false
     };
@@ -488,25 +489,33 @@
       return code;
     }
 
-    function getLocalId() {
+    function getPlayerIdForName(name) {
+      const slug = (name || 'player').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'player';
+      const storageKey = `eb_player_id_${slug}`;
       try {
-        let id = localStorage.getItem('eb_player_id');
+        let id = localStorage.getItem(storageKey);
         if (!id) {
-          id = 'p_' + Math.random().toString(36).slice(2, 10);
-          localStorage.setItem('eb_player_id', id);
+          id = `p_${slug}_${Math.random().toString(36).slice(2, 7)}`;
+          localStorage.setItem(storageKey, id);
         }
         return id;
       } catch (e) {
-        return 'p_' + Math.random().toString(36).slice(2, 10);
+        return `p_${slug}_${Math.random().toString(36).slice(2, 7)}`;
       }
     }
 
+    function syncIdentityFromName(name) {
+      state.myName = (name || '').trim() || 'Player 1';
+      state.myId = getPlayerIdForName(state.myName);
+      try { localStorage.setItem('eb_player_name', state.myName); } catch (e) {}
+    }
+
     async function initCryptoIdentity() {
-      state.myId = getLocalId();
       try {
         const savedName = localStorage.getItem('eb_player_name');
         if (savedName) state.myName = savedName;
       } catch (e) {}
+      syncIdentityFromName(state.myName);
       document.getElementById('input-player-name').value = state.myName;
 
       if (window.crypto && window.crypto.subtle) {
@@ -832,8 +841,7 @@
     }
 
     async function connectP2PRoom(roomCode, isHost, opts = {}) {
-      state.myName = document.getElementById('input-player-name').value.trim() || 'Player';
-      try { localStorage.setItem('eb_player_name', state.myName); } catch (e) {}
+      syncIdentityFromName(document.getElementById('input-player-name').value);
       state.verifyMode = document.getElementById('select-verify-mode').value;
       state.startCash = Math.max(0, Number(document.getElementById('input-start-cash').value) || 40);
       const strategy = document.getElementById('select-relay-strategy').value;
@@ -1010,8 +1018,7 @@
     }
 
     function startSoloGame(opts = {}) {
-      state.myName = document.getElementById('input-player-name').value.trim() || 'Player 1';
-      try { localStorage.setItem('eb_player_name', state.myName); } catch (e) {}
+      syncIdentityFromName(document.getElementById('input-player-name').value);
       state.startCash = Math.max(0, Number(document.getElementById('input-start-cash').value) || 40);
       state.mode = 'solo';
       state.roomCode = 'SOLO';
@@ -1234,7 +1241,22 @@
     }
 
     function seedTransaction(kind, mode, value) {
-      state.seed = { type: kind, mode, value };
+      if (mode === 'pickup') {
+        if (kind === 'city') {
+          state.txSelections.pickupCity = value;
+          if (state.txSelections.pickupComm && !(CITY_COMMODITIES[value] || []).includes(state.txSelections.pickupComm)) {
+            state.txSelections.pickupComm = '';
+          }
+        } else {
+          state.txSelections.pickupComm = value;
+          if (state.txSelections.pickupCity && !(COMMODITIES[value]?.cities || []).includes(state.txSelections.pickupCity)) {
+            state.txSelections.pickupCity = '';
+          }
+        }
+      } else if (mode === 'dropoff') {
+        if (kind === 'city') state.txSelections.dropoffCity = value;
+        else state.txSelections.dropoffComm = value;
+      }
       setTxTab(mode);
       renderTxBuilder();
       document.getElementById('tx-builder-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1266,62 +1288,73 @@
       const seedBanner = document.getElementById('seed-banner');
       const seedText = document.getElementById('seed-banner-text');
 
-      if (state.seed.type) {
+      // 1. Pick Up Dropdowns (null default + mutual gating)
+      const puCommSel = document.getElementById('pickup-commodity');
+      const puCitySel = document.getElementById('pickup-city');
+      let selPuComm = state.txSelections.pickupComm;
+      let selPuCity = state.txSelections.pickupCity;
+
+      let puComms = Object.keys(COMMODITIES).filter(c => (state.bankStock[c] ?? 0) > 0);
+      if (selPuCity) {
+        puComms = (CITY_COMMODITIES[selPuCity] || []).filter(c => (state.bankStock[c] ?? 0) > 0);
+      }
+      if (selPuComm && !puComms.includes(selPuComm)) {
+        selPuComm = '';
+        state.txSelections.pickupComm = '';
+      }
+
+      let puCities = ALL_CITIES.filter(c => (CITY_COMMODITIES[c] || []).length > 0);
+      if (selPuComm) {
+        puCities = COMMODITIES[selPuComm]?.cities || [];
+      }
+      if (selPuCity && !puCities.includes(selPuCity)) {
+        selPuCity = '';
+        state.txSelections.pickupCity = '';
+      }
+
+      puCommSel.innerHTML = `<option value="">-- Commodity --</option>` +
+        puComms.map(c => `<option value="${c}">${c} (${state.bankStock[c] ?? 0} left)</option>`).join('');
+      puCommSel.value = selPuComm;
+
+      puCitySel.innerHTML = `<option value="">-- City --</option>` +
+        puCities.map(c => `<option value="${c}">${c}</option>`).join('');
+      puCitySel.value = selPuCity;
+
+      // 2. Drop Off Dropdowns (null default + inventory gating)
+      const doCommSel = document.getElementById('dropoff-commodity');
+      const doCitySel = document.getElementById('dropoff-city');
+      let selDoComm = state.txSelections.dropoffComm;
+      let selDoCity = state.txSelections.dropoffCity;
+
+      const doComms = Object.keys(myInv).filter(c => myInv[c] > 0);
+      if (selDoComm && !doComms.includes(selDoComm)) {
+        selDoComm = '';
+        state.txSelections.dropoffComm = '';
+      }
+
+      doCommSel.innerHTML = (doComms.length ? `<option value="">-- Commodity --</option>` : `<option value="">-- No loads held --</option>`) +
+        doComms.map(c => `<option value="${c}">${c} (holding ${myInv[c]})</option>`).join('');
+      doCommSel.value = selDoComm;
+
+      doCitySel.innerHTML = `<option value="">-- City --</option>` +
+        ALL_CITIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      doCitySel.value = selDoCity;
+
+      // Active filter banner
+      const activeParts = [];
+      if (state.txTab === 'pickup') {
+        if (selPuComm) activeParts.push(`Commodity: ${selPuComm}`);
+        if (selPuCity) activeParts.push(`City: ${selPuCity}`);
+      } else if (state.txTab === 'dropoff') {
+        if (selDoComm) activeParts.push(`Commodity: ${selDoComm}`);
+        if (selDoCity) activeParts.push(`City: ${selDoCity}`);
+      }
+      if (activeParts.length > 0) {
         seedBanner.classList.remove('hidden');
-        seedText.textContent = `Filtered by ${state.seed.type}: ${state.seed.value}`;
+        seedText.textContent = `Gated by ${activeParts.join(' · ')}`;
       } else {
         seedBanner.classList.add('hidden');
       }
-
-      // 1. Pick Up Dropdowns
-      const puCommSel = document.getElementById('pickup-commodity');
-      const puCitySel = document.getElementById('pickup-city');
-      const prevPuComm = puCommSel.value;
-      const prevPuCity = puCitySel.value;
-
-      let puComms = Object.keys(COMMODITIES).filter(c => (state.bankStock[c] ?? 0) > 0);
-      let puCities = ALL_CITIES.filter(c => (CITY_COMMODITIES[c] || []).length > 0);
-
-      if (state.seed.mode === 'pickup' && state.seed.type === 'city') {
-        puCities = [state.seed.value];
-        puComms = (CITY_COMMODITIES[state.seed.value] || []).filter(c => (state.bankStock[c] ?? 0) > 0);
-      } else if (state.seed.mode === 'pickup' && state.seed.type === 'commodity') {
-        puComms = [state.seed.value];
-        puCities = COMMODITIES[state.seed.value]?.cities || [];
-      }
-
-      puCommSel.innerHTML = puComms.length
-        ? puComms.map(c => `<option value="${c}">${c} (${state.bankStock[c] ?? 0} left)</option>`).join('')
-        : `<option value="">No stock available</option>`;
-      if (puComms.includes(prevPuComm) && state.seed.type !== 'commodity') puCommSel.value = prevPuComm;
-
-      puCitySel.innerHTML = puCities.length
-        ? puCities.map(c => `<option value="${c}">${c}</option>`).join('')
-        : `<option value="">No pickup cities</option>`;
-      if (puCities.includes(prevPuCity) && state.seed.type !== 'city') puCitySel.value = prevPuCity;
-
-      // 2. Drop Off Dropdowns
-      const doCommSel = document.getElementById('dropoff-commodity');
-      const doCitySel = document.getElementById('dropoff-city');
-      const prevDoComm = doCommSel.value;
-      const prevDoCity = doCitySel.value;
-
-      let doComms = Object.keys(myInv).filter(c => myInv[c] > 0);
-      let doCities = ALL_CITIES;
-
-      if (state.seed.mode === 'dropoff' && state.seed.type === 'commodity') {
-        doComms = myInv[state.seed.value] > 0 ? [state.seed.value] : [];
-      } else if (state.seed.mode === 'dropoff' && state.seed.type === 'city') {
-        doCities = [state.seed.value];
-      }
-
-      doCommSel.innerHTML = doComms.length
-        ? doComms.map(c => `<option value="${c}">${c} (holding ${myInv[c]})</option>`).join('')
-        : `<option value="">No loads in inventory</option>`;
-      if (doComms.includes(prevDoComm) && state.seed.type !== 'commodity') doCommSel.value = prevDoComm;
-
-      doCitySel.innerHTML = doCities.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (doCities.includes(prevDoCity) && state.seed.type !== 'city') doCitySel.value = prevDoCity;
 
       // 3. Arbitrary Target Dropdown
       const arbTarget = document.getElementById('arb-target');
@@ -1468,9 +1501,8 @@
 
       await initCryptoIdentity();
       if (hashName) {
-        state.myName = hashName;
-        document.getElementById('input-player-name').value = hashName;
-        try { localStorage.setItem('eb_player_name', hashName); } catch (e) {}
+        syncIdentityFromName(hashName);
+        document.getElementById('input-player-name').value = state.myName;
       }
       resetBankAndLedger(state.startCash);
       updateConnectionUI('idle', 'Setup your game below');
@@ -1595,12 +1627,35 @@
       });
 
       // Transaction Builder Tabs & Steppers
-      document.getElementById('tab-pickup').addEventListener('click', () => setTxTab('pickup'));
-      document.getElementById('tab-dropoff').addEventListener('click', () => setTxTab('dropoff'));
-      document.getElementById('tab-arbitrary').addEventListener('click', () => setTxTab('arbitrary'));
+      document.getElementById('tab-pickup').addEventListener('click', () => { setTxTab('pickup'); renderTxBuilder(); });
+      document.getElementById('tab-dropoff').addEventListener('click', () => { setTxTab('dropoff'); renderTxBuilder(); });
+      document.getElementById('tab-arbitrary').addEventListener('click', () => { setTxTab('arbitrary'); renderTxBuilder(); });
 
       document.getElementById('btn-clear-seed').addEventListener('click', () => {
-        state.seed = { type: null, mode: null, value: null };
+        if (state.txTab === 'pickup') {
+          state.txSelections.pickupComm = '';
+          state.txSelections.pickupCity = '';
+        } else if (state.txTab === 'dropoff') {
+          state.txSelections.dropoffComm = '';
+          state.txSelections.dropoffCity = '';
+        }
+        renderTxBuilder();
+      });
+
+      document.getElementById('pickup-commodity').addEventListener('change', (e) => {
+        state.txSelections.pickupComm = e.target.value;
+        renderTxBuilder();
+      });
+      document.getElementById('pickup-city').addEventListener('change', (e) => {
+        state.txSelections.pickupCity = e.target.value;
+        renderTxBuilder();
+      });
+      document.getElementById('dropoff-commodity').addEventListener('change', (e) => {
+        state.txSelections.dropoffComm = e.target.value;
+        renderTxBuilder();
+      });
+      document.getElementById('dropoff-city').addEventListener('change', (e) => {
+        state.txSelections.dropoffCity = e.target.value;
         renderTxBuilder();
       });
 
@@ -1631,7 +1686,11 @@
         const city = document.getElementById('pickup-city').value;
         const qty = Math.max(1, Number(document.getElementById('pickup-qty').value) || 1);
         if (!comm || !city) {
-          showToast('Select a valid commodity and city', 'warn');
+          showToast('Select both a commodity and a city', 'warn');
+          return;
+        }
+        if (!(CITY_COMMODITIES[city] || []).includes(comm)) {
+          showToast(`${comm} is not available at ${city}`, 'error');
           return;
         }
         const avail = state.bankStock[comm] ?? 0;
@@ -1639,6 +1698,8 @@
           showToast(`Only ${avail} ${comm} left in bank`, 'error');
           return;
         }
+        state.txSelections.pickupComm = '';
+        state.txSelections.pickupCity = '';
         submitTransaction({ kind: 'pickup', commodity: comm, city, qty });
       });
 
@@ -1648,11 +1709,17 @@
         const city = document.getElementById('dropoff-city').value;
         const qty = Math.max(1, Number(document.getElementById('dropoff-qty').value) || 1);
         const payout = Math.max(0, Number(document.getElementById('dropoff-payout').value) || 0);
+        if (!comm || !city) {
+          showToast('Select both a commodity and a delivery city', 'warn');
+          return;
+        }
         const held = state.players[state.myId]?.inventory?.[comm] || 0;
-        if (!comm || held < qty) {
+        if (held < qty) {
           showToast(`You only hold ${held}× ${comm || 'loads'}`, 'error');
           return;
         }
+        state.txSelections.dropoffComm = '';
+        state.txSelections.dropoffCity = '';
         submitTransaction({ kind: 'dropoff', commodity: comm, city, qty, amount: payout });
       });
 
@@ -1702,15 +1769,39 @@
         }
       });
 
-      // Ledger Revert Delegation
+      // Ledger Revert Delegation (seeds Transaction Builder without auto-submitting)
       document.getElementById('ledger-list').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-revert-id]');
         if (!btn) return;
         const txId = btn.getAttribute('data-revert-id');
         const tx = state.ledger.find(t => t.id === txId);
         if (!tx) return;
-        const inverted = createInvertedTxSpec(tx);
-        submitTransaction(inverted);
+
+        if (tx.kind === 'pickup') {
+          state.txSelections.dropoffComm = tx.commodity;
+          state.txSelections.dropoffCity = tx.city;
+          document.getElementById('dropoff-qty').value = tx.qty || 1;
+          document.getElementById('dropoff-payout').value = 0;
+          setTxTab('dropoff');
+          renderTxBuilder();
+        } else if (tx.kind === 'dropoff' && (tx.amount || 0) === 0) {
+          state.txSelections.pickupComm = tx.commodity;
+          state.txSelections.pickupCity = tx.city;
+          document.getElementById('pickup-qty').value = tx.qty || 1;
+          setTxTab('pickup');
+          renderTxBuilder();
+        } else {
+          const inverted = createInvertedTxSpec(tx);
+          document.getElementById('arb-verb').value = inverted.verb || 'pay';
+          document.getElementById('arb-prep').textContent = (inverted.verb || 'pay') === 'pay' ? 'to' : 'from';
+          document.getElementById('arb-amount').value = inverted.amount ?? 0;
+          document.getElementById('arb-target').value = inverted.targetId || 'BANK';
+          document.getElementById('arb-reason').value = inverted.reason || `Revert: ${tx.kind}`;
+          setTxTab('arbitrary');
+          renderTxBuilder();
+        }
+        document.getElementById('tx-builder-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        showToast('Seeded revert in Transaction Builder — review & submit', 'info');
       });
     });
   </script>
