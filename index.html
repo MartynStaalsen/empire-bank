@@ -816,57 +816,62 @@
         }
         collapseSetup(true);
 
-        const [sendHello, onHello] = trysteroRoom.makeAction('hello');
-        const [sendSync, onSync] = trysteroRoom.makeAction('sync');
-        const [sendPropose, onPropose] = trysteroRoom.makeAction('txPropose');
-        const [sendCosign, onCosign] = trysteroRoom.makeAction('txCosign');
-        const [sendCommit, onCommit] = trysteroRoom.makeAction('txCommit');
-        const [sendReject, onReject] = trysteroRoom.makeAction('txReject');
+        const helloAct = trysteroRoom.makeAction('hello');
+        const syncAct = trysteroRoom.makeAction('sync');
+        const proposeAct = trysteroRoom.makeAction('txPropose');
+        const cosignAct = trysteroRoom.makeAction('txCosign');
+        const commitAct = trysteroRoom.makeAction('txCommit');
+        const rejectAct = trysteroRoom.makeAction('txReject');
 
         p2pActions = {
-          hello: sendHello,
-          sync: sendSync,
-          txPropose: sendPropose,
-          txCosign: sendCosign,
-          txCommit: sendCommit,
-          txReject: sendReject
+          hello: (data, target) => helloAct.send(data, target ? { target } : undefined),
+          sync: (data, target) => syncAct.send(data, target ? { target } : undefined),
+          txPropose: (data) => proposeAct.send(data),
+          txCosign: (data) => cosignAct.send(data),
+          txCommit: (data) => commitAct.send(data),
+          txReject: (data) => rejectAct.send(data)
         };
 
-        trysteroRoom.onPeerJoin(peerId => {
-          logDebug('P2P', `Peer joined: ${peerId}`);
-          sendHello({
+        trysteroRoom.onPeerJoin((ctx) => {
+          const peerId = typeof ctx === 'string' ? ctx : ctx?.peerId;
+          logDebug('P2P', `Peer joined: ${peerId}`, ctx);
+          p2pActions.hello({
             id: state.myId,
             name: state.myName,
             pubJwk: state.myPubJwk,
             fingerprint: state.myFingerprint
-          }, peerId);
+          }, peerId)?.catch?.(err => logDebug('WARN', 'hello send failed', err));
 
           if (state.isHost || state.ledger.length > 0) {
-            sendSync({
+            p2pActions.sync({
               startCash: state.startCash,
               verifyMode: state.verifyMode,
               players: state.players,
               bankStock: state.bankStock,
               ledger: state.ledger,
               pending: state.pending
-            }, peerId);
+            }, peerId)?.catch?.(err => logDebug('WARN', 'sync send failed', err));
           }
-          updateConnectionUI('connected', `P2P Live (${Object.keys(trysteroRoom.getPeers()).length + 1} peers)`);
-        });
-
-        trysteroRoom.onPeerLeave((peerId) => {
-          logDebug('P2P', `Peer left: ${peerId}`);
           const cnt = Object.keys(trysteroRoom.getPeers()).length + 1;
           updateConnectionUI('connected', `P2P Live (${cnt} peer${cnt === 1 ? '' : 's'})`);
         });
 
-        onHello((data) => {
+        trysteroRoom.onPeerLeave((ctx) => {
+          const peerId = typeof ctx === 'string' ? ctx : ctx?.peerId;
+          logDebug('P2P', `Peer left: ${peerId}`, ctx);
+          const cnt = Object.keys(trysteroRoom.getPeers()).length + 1;
+          updateConnectionUI('connected', `P2P Live (${cnt} peer${cnt === 1 ? '' : 's'})`);
+        });
+
+        helloAct.onMessage((data) => {
+          logDebug('P2P', `Received hello from ${data.name}`);
           ensurePlayer(data.id, data.name, data.pubJwk, data.fingerprint);
           renderAll();
         });
 
-        onSync((data) => {
+        syncAct.onMessage((data) => {
           if (!state.isHost && state.ledger.length === 0) {
+            logDebug('P2P', 'Received full state sync');
             state.startCash = data.startCash ?? state.startCash;
             state.verifyMode = data.verifyMode ?? state.verifyMode;
             state.bankStock = data.bankStock || state.bankStock;
@@ -881,7 +886,8 @@
           }
         });
 
-        onPropose(async (tx) => {
+        proposeAct.onMessage(async (tx) => {
+          logDebug('P2P', `Received txPropose ${tx.id} from ${tx.actorName}`);
           if (!state.pending.some(p => p.id === tx.id) && !state.ledger.some(l => l.id === tx.id)) {
             state.pending.unshift(tx);
             showToast(`New transaction from ${tx.actorName} needs verification`, 'warn');
@@ -889,7 +895,8 @@
           }
         });
 
-        onCosign(({ txId, peerId, name, sig }) => {
+        cosignAct.onMessage(({ txId, peerId, name, sig }) => {
+          logDebug('P2P', `Received txCosign on ${txId} from ${name}`);
           const tx = state.pending.find(t => t.id === txId);
           if (tx) {
             tx.cosigns[peerId] = { name, sig };
@@ -897,7 +904,8 @@
           }
         });
 
-        onCommit(async (tx) => {
+        commitAct.onMessage(async (tx) => {
+          logDebug('P2P', `Received txCommit ${tx.id} from ${tx.actorName}`);
           const valid = await verifyPayload({
             id: tx.id, kind: tx.kind, actorId: tx.actorId, commodity: tx.commodity,
             city: tx.city, qty: tx.qty, amount: tx.amount, verb: tx.verb,
@@ -905,13 +913,15 @@
           }, tx.signature, state.players[tx.actorId]?.pubJwk);
 
           if (!valid) {
+            logDebug('WARN', `Invalid ECDSA signature on tx ${tx.id}`);
             showToast(`Warning: Invalid signature on tx from ${tx.actorName}`, 'error');
           }
           applyTransactionToState(tx);
           renderAll();
         });
 
-        onReject(({ txId, by }) => {
+        rejectAct.onMessage(({ txId, by }) => {
+          logDebug('P2P', `Received txReject ${txId} by ${by}`);
           state.pending = state.pending.filter(t => t.id !== txId);
           showToast(`Transaction rejected by ${by}`, 'warn');
           renderAll();
