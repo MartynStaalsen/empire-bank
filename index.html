@@ -89,6 +89,10 @@
                 <option value="cosign">Require Peer Co-Sign (Verify Legality)</option>
               </select>
             </div>
+            <div>
+              <label for="input-turn-url" class="block text-xs text-slate-400 mb-1">TURN Credentials URL <span class="text-slate-500">(optional, if Wi-Fi blocks P2P)</span></label>
+              <input id="input-turn-url" type="url" placeholder="https://...metered.live/api/v1/turn/credentials?apiKey=..." class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" />
+            </div>
           </div>
 
           <!-- Host Card -->
@@ -1071,54 +1075,54 @@
       }
       saveSessionCache();
 
-      updateConnectionUI('connecting', `Connecting to ${state.roomCode}...`);
-      logDebug('P2P', `${state.isHost ? 'Hosting' : 'Joining'} room ${state.roomCode}`);
+      // If joining (not restoring an existing cached game), stay on Setup in 'connecting' state until a peer connects!
+      const waitForHost = !isHost && !(cached && Object.keys(cached.players || {}).length > 1);
+      if (waitForHost) {
+        state.mode = 'idle';
+        updateConnectionUI('connecting', `Joining ${state.roomCode} — waiting for host...`);
+      } else {
+        updateConnectionUI('connecting', `Hosting ${state.roomCode}...`);
+      }
+      logDebug('P2P', `${isHost ? 'Hosting' : 'Joining'} room ${state.roomCode}`);
       try {
         window.location.hash = `room=${state.roomCode}&name=${encodeURIComponent(state.myName)}`;
       } catch (e) {}
 
       try {
         let turnConfig;
-        try {
-          if (window.crypto?.subtle) {
-            const expiry = Math.floor(Date.now() / 1000) + 86400;
-            const username = String(expiry);
-            const enc = new TextEncoder();
-            const hmacKey = await crypto.subtle.importKey(
-              'raw',
-              enc.encode('openrelayprojectsecret'),
-              { name: 'HMAC', hash: 'SHA-1' },
-              false,
-              ['sign']
-            );
-            const sig = await crypto.subtle.sign('HMAC', hmacKey, enc.encode(username));
-            const credential = btoa(String.fromCharCode(...new Uint8Array(sig)));
-            turnConfig = [{
-              urls: [
-                'turn:staticauth.openrelay.metered.ca:80',
-                'turn:staticauth.openrelay.metered.ca:80?transport=tcp',
-                'turn:staticauth.openrelay.metered.ca:443',
-                'turns:staticauth.openrelay.metered.ca:443?transport=tcp'
-              ],
-              username,
-              credential
-            }];
+        const turnUrl = (document.getElementById('input-turn-url')?.value || '').trim();
+        if (turnUrl) {
+          try { localStorage.setItem('eb_turn_url', turnUrl); } catch (e) {}
+          try {
+            logDebug('P2P', `Fetching TURN iceServers from ${turnUrl}`);
+            const resp = await fetch(turnUrl);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const iceList = await resp.json();
+            if (Array.isArray(iceList) && iceList.length > 0) {
+              turnConfig = iceList.filter(s => String(s.urls || '').includes('turn'));
+              logDebug('P2P', `Loaded ${turnConfig.length} TURN server(s)`);
+            }
+          } catch (e) {
+            logDebug('WARN', 'Failed to fetch TURN URL, falling back to STUN', e);
           }
-        } catch (e) {
-          logDebug('WARN', 'TURN HMAC generation failed, using STUN only', e);
         }
 
         const mod = await loadTrysteroDefault();
         trysteroRoom = mod.joinRoom({
           appId: 'empire-bank-p2p-v2',
           trickleIce: true,
-          ...(turnConfig ? { turnConfig } : {})
+          ...(turnConfig && turnConfig.length > 0 ? { turnConfig } : {})
         }, state.roomCode);
 
         if (typeof trysteroRoom.onError === 'function') {
           trysteroRoom.onError((err) => {
             logDebug('ERROR', 'Trystero room.onError', err);
-            showToast(`P2P error: ${err?.message || err?.code || 'Relay error'}`, 'error');
+            if (err?.code === 'peer-connect-failed' && !isHost && state.mode === 'idle') {
+              updateConnectionUI('error', `Could not connect to host in ${state.roomCode}`);
+              showToast('Could not connect to host (network/NAT blocked P2P). Try same Wi-Fi without VPN or add a TURN URL.', 'error');
+            } else {
+              showToast(`P2P error: ${err?.message || err?.code || 'Relay error'}`, 'error');
+            }
           });
         }
 
@@ -1141,6 +1145,10 @@
         trysteroRoom.onPeerJoin((ctx) => {
           const peerId = typeof ctx === 'string' ? ctx : ctx?.peerId;
           logDebug('P2P', `Peer joined: ${peerId}`);
+          if (state.mode !== 'p2p') {
+            state.mode = 'p2p';
+            saveSessionCache();
+          }
           p2pActions.hello({
             id: state.myId,
             name: state.myName,
@@ -1237,8 +1245,13 @@
           renderAll();
         });
 
-        updateConnectionUI('connected', `Room ${state.roomCode} ready — waiting for peers`);
-        if (!opts.restoreFromCache) showToast(`${isHost ? 'Hosting' : 'Joined'} room ${state.roomCode}`, 'success');
+        if (state.mode === 'p2p') {
+          updateConnectionUI('connected', `Room ${state.roomCode} ready — waiting for peers`);
+          if (!opts.restoreFromCache) showToast(`Hosting room ${state.roomCode}`, 'success');
+        } else {
+          updateConnectionUI('connecting', `Waiting for host in ${state.roomCode}...`);
+          showToast(`Looking for host in ${state.roomCode}...`, 'info');
+        }
       } catch (err) {
         logDebug('ERROR', `Failed to start/join P2P room ${state.roomCode}`, err);
         state.mode = 'idle';
@@ -2047,6 +2060,10 @@
         document.getElementById('input-join-code').value = hashRoom.toUpperCase();
       }
 
+      try {
+        const savedTurn = localStorage.getItem('eb_turn_url');
+        if (savedTurn) document.getElementById('input-turn-url').value = savedTurn;
+      } catch (e) {}
       await initCryptoIdentity();
       if (hashName) {
         syncIdentityFromName(hashName);
