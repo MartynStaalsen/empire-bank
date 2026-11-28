@@ -181,6 +181,7 @@
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
+        <div id="explorer-indirect-bubbles" class="hidden flex flex-wrap items-center gap-1.5"></div>
 
         <div id="explorer-results" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[360px] overflow-y-auto scrollbar-thin pr-1"></div>
       </section>
@@ -234,27 +235,39 @@
 
       <!-- Modal Body -->
       <div class="p-4 overflow-y-auto space-y-4 scrollbar-thin">
-        <!-- MODE A: PICK UP -->
-        <div id="panel-pickup" class="space-y-3.5">
-          <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2.5">
-            <span class="text-sm text-slate-300 font-medium">Quantity</span>
+        <!-- MODE A: PICK UP (UNITS + DYNAMIC PAYLOAD SLOTS + EMBEDDED FIND) -->
+        <div id="panel-pickup" class="space-y-3">
+          <!-- Units Row -->
+          <div id="pickup-qty-box" class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 transition">
+            <span class="text-sm text-slate-300 font-medium">Units</span>
             <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden">
               <button id="pickup-qty-minus" type="button" class="px-3 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">-</button>
-              <input id="pickup-qty" type="number" min="1" max="5" value="1" class="w-12 text-center bg-transparent text-white font-semibold text-sm focus:outline-none" />
+              <input id="pickup-qty" type="number" min="0" max="5" value="1" class="w-12 text-center bg-transparent text-white font-semibold text-sm focus:outline-none" />
               <button id="pickup-qty-plus" type="button" class="px-3 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">+</button>
             </div>
           </div>
 
-          <!-- Typable Commodity Picker -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Commodity</label>
-            <div id="pu-comm-picker"></div>
+          <!-- Dynamic Payload Slots -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div id="pu-slot-comm"></div>
+            <div id="pu-slot-city"></div>
           </div>
 
-          <!-- Typable City Picker -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">At City</label>
-            <div id="pu-city-picker"></div>
+          <!-- Embedded Find Interface -->
+          <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1 flex items-center">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none"></i>
+                <input id="pu-find-search" type="text" autocomplete="off" placeholder="Find commodity or city..." class="w-full min-h-[38px] pl-8 pr-8 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+                <button id="btn-clear-pu-search" type="button" class="hidden absolute right-2 text-slate-400 hover:text-white p-1">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <button id="pu-filter-comm" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-medium">Comm</button>
+              <button id="pu-filter-city" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-medium">City</button>
+            </div>
+            <div id="pu-find-bubbles" class="hidden flex flex-wrap items-center gap-1.5"></div>
+            <div id="pu-find-results" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto scrollbar-thin pr-0.5"></div>
           </div>
 
           <button id="btn-submit-pickup" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
@@ -498,12 +511,12 @@
         arbComm: ''
       },
       pickerQueries: {
-        puComm: '',
-        puCity: '',
         doComm: '',
         doCity: '',
         arbComm: ''
       },
+      puFindQuery: '',
+      puFindFilter: null, // null | 'comm' | 'city' 
       arbShowAmount: true,
       arbShowAsset: false
     };
@@ -1271,45 +1284,139 @@
       `;
     }
 
+    function renderPickupFindList(validComms, validCities, selComm, selCity) {
+      const q = (state.puFindQuery || '').trim().toLowerCase();
+      const container = document.getElementById('pu-find-results');
+      if (!container) return;
+
+      const items = [];
+      // If city is selected and comm is empty -> show valid commodities; if comm is selected and city is empty -> show valid cities
+      const showComms = (!selComm && selCity) ? true : (selComm && !selCity) ? false : (!state.puFindFilter || state.puFindFilter === 'comm');
+      const showCities = (!selCity && selComm) ? true : (selCity && !selComm) ? false : (!state.puFindFilter || state.puFindFilter === 'city');
+
+      if (showComms) {
+        validComms.forEach(comm => {
+          const info = COMMODITIES[comm];
+          const direct = matchesWordStart(comm, q);
+          const matchedCity = !direct ? info.cities.find(c => matchesWordStart(c, q)) : null;
+          if (q && !direct && !matchedCity) return;
+          const score = !q ? 0 : (comm.toLowerCase().startsWith(q) ? 0 : direct ? 1 : 2);
+          items.push({ type: 'comm', name: comm, info, score, matchedVia: matchedCity || null });
+        });
+      }
+
+      if (showCities) {
+        validCities.forEach(city => {
+          const comms = CITY_COMMODITIES[city] || [];
+          const direct = matchesWordStart(city, q);
+          const matchedComm = !direct ? comms.find(c => matchesWordStart(c, q)) : null;
+          if (q && !direct && !matchedComm) return;
+          const score = !q ? 0 : (city.toLowerCase().startsWith(q) ? 0 : direct ? 1 : 2);
+          items.push({ type: 'city', name: city, comms, score, matchedVia: matchedComm || null });
+        });
+      }
+
+      items.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      const colorMap = buildIndirectColorMap(items);
+      renderIndirectBubbles('pu-find-bubbles', colorMap);
+
+      container.innerHTML = items.length ? items.map(item => {
+        const isIndirect = item.score === 2;
+        if (item.type === 'comm') {
+          const stock = state.bankStock[item.name] ?? item.info.max;
+          const pipColor = stock === 1 ? 'bg-rose-500' : stock === 2 ? 'bg-amber-400' : 'bg-emerald-400';
+          let dots = '';
+          for (let i = 0; i < item.info.max; i++) {
+            dots += `<span class="w-2 h-2 rounded-full ${i < stock ? pipColor : 'bg-slate-700'}"></span>`;
+          }
+          const borderCls = isIndirect
+            ? `bg-slate-900/45 border-2 border-dotted ${colorMap[item.matchedVia]?.border || 'border-slate-600'}`
+            : 'bg-slate-900 border border-slate-800 hover:border-emerald-500/50';
+          return `
+            <button type="button" data-pu-pick-type="comm" data-pu-pick-val="${item.name}" class="${borderCls} rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-left transition">
+              <span class="font-semibold text-sm ${isIndirect ? 'text-slate-300' : 'text-white'}">${item.name}</span>
+              ${stock <= 0 ? `<span class="text-[10px] font-bold text-rose-400 uppercase">Out</span>` : `<div class="flex items-center gap-1">${dots}</div>`}
+            </button>
+          `;
+        } else {
+          const borderCls = isIndirect
+            ? `bg-slate-900/45 border-2 border-dotted ${colorMap[item.matchedVia]?.border || 'border-slate-600'}`
+            : 'bg-slate-900 border border-slate-800 hover:border-emerald-500/50';
+          return `
+            <button type="button" data-pu-pick-type="city" data-pu-pick-val="${item.name}" class="${borderCls} rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-left transition">
+              <span class="font-semibold text-sm ${isIndirect ? 'text-slate-300' : 'text-white'}">${item.name}</span>
+              <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">City</span>
+            </button>
+          `;
+        }
+      }).join('') : `<div class="col-span-full text-xs text-slate-500 text-center py-4">No matching options</div>`;
+    }
+
     function renderTxModal() {
       const myInv = state.players[state.myId]?.inventory || {};
 
-      // 1. Pick Up mutual gating
-      let puComms = Object.keys(COMMODITIES).filter(c => (state.bankStock[c] ?? 0) > 0);
-      if (state.txSelections.pickupCity) {
-        puComms = (CITY_COMMODITIES[state.txSelections.pickupCity] || []).filter(c => (state.bankStock[c] ?? 0) > 0);
-      }
-      if (state.txSelections.pickupComm && !puComms.includes(state.txSelections.pickupComm)) {
-        state.txSelections.pickupComm = '';
+      // 1. Pick Up dynamic payload slots + auto-select single opposing option + embedded Find
+      let selComm = state.txSelections.pickupComm;
+      let selCity = state.txSelections.pickupCity;
+
+      // Auto-select opposing field if current selection narrows it to 1 option
+      if (selComm && !selCity) {
+        const validCities = COMMODITIES[selComm]?.cities || [];
+        if (validCities.length === 1) {
+          selCity = validCities[0];
+          state.txSelections.pickupCity = selCity;
+        }
+      } else if (selCity && !selComm) {
+        const validComms = CITY_COMMODITIES[selCity] || [];
+        if (validComms.length === 1) {
+          selComm = validComms[0];
+          state.txSelections.pickupComm = selComm;
+        }
       }
 
-      let puCities = ALL_CITIES.filter(c => (CITY_COMMODITIES[c] || []).length > 0);
-      if (state.txSelections.pickupComm) {
-        puCities = COMMODITIES[state.txSelections.pickupComm]?.cities || [];
-      }
-      if (state.txSelections.pickupCity && !puCities.includes(state.txSelections.pickupCity)) {
-        state.txSelections.pickupCity = '';
+      const puValidComms = selCity ? (CITY_COMMODITIES[selCity] || []) : Object.keys(COMMODITIES);
+      const puValidCities = selComm ? (COMMODITIES[selComm]?.cities || []) : ALL_CITIES.filter(c => (CITY_COMMODITIES[c] || []).length > 0);
+
+      // Render Commodity Slot (dropdown when filled, dashed placeholder when empty)
+      const commSlotEl = document.getElementById('pu-slot-comm');
+      if (selComm) {
+        commSlotEl.innerHTML = `
+          <div class="flex items-center gap-1.5 bg-slate-950 border border-emerald-500/50 rounded-xl px-2.5 py-1.5">
+            <select id="pu-sel-comm" class="flex-1 min-h-[34px] bg-transparent text-white text-sm font-semibold focus:outline-none">
+              ${puValidComms.map(c => `<option value="${c}" class="bg-slate-900" ${c === selComm ? 'selected' : ''}>${c} (${state.bankStock[c] ?? 0})</option>`).join('')}
+            </select>
+            <button type="button" data-pu-clear="comm" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        `;
+      } else {
+        commSlotEl.innerHTML = `
+          <div class="min-h-[48px] border border-dashed border-slate-700 rounded-xl px-3 flex items-center text-xs text-slate-500">
+            Select commodity below
+          </div>
+        `;
       }
 
-      renderSearchablePicker({
-        containerId: 'pu-comm-picker',
-        queryKey: 'puComm',
-        selectedVal: state.txSelections.pickupComm,
-        options: puComms,
-        placeholder: 'Type commodity name...',
-        emptyMsg: 'No available commodities match',
-        badgeFormatter: c => `${state.bankStock[c] ?? 0} left`
-      });
+      // Render City Slot (dropdown when filled, dashed placeholder when empty)
+      const citySlotEl = document.getElementById('pu-slot-city');
+      if (selCity) {
+        citySlotEl.innerHTML = `
+          <div class="flex items-center gap-1.5 bg-slate-950 border border-emerald-500/50 rounded-xl px-2.5 py-1.5">
+            <select id="pu-sel-city" class="flex-1 min-h-[34px] bg-transparent text-white text-sm font-semibold focus:outline-none">
+              ${puValidCities.map(c => `<option value="${c}" class="bg-slate-900" ${c === selCity ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <button type="button" data-pu-clear="city" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        `;
+      } else {
+        citySlotEl.innerHTML = `
+          <div class="min-h-[48px] border border-dashed border-slate-700 rounded-xl px-3 flex items-center text-xs text-slate-500">
+            Select city below
+          </div>
+        `;
+      }
 
-      renderSearchablePicker({
-        containerId: 'pu-city-picker',
-        queryKey: 'puCity',
-        selectedVal: state.txSelections.pickupCity,
-        options: puCities,
-        placeholder: 'Type pickup city...',
-        emptyMsg: 'No pickup cities match',
-        badgeFormatter: c => (CITY_COMMODITIES[c] || []).join(', ')
-      });
+      // Render Embedded Find Results (filtered by active payload + search + toggle)
+      renderPickupFindList(puValidComms, puValidCities, selComm, selCity);
 
       // 2. Drop Off inventory gating + typable city search
       const doComms = Object.keys(myInv).filter(c => myInv[c] > 0);
@@ -1336,12 +1443,25 @@
         emptyMsg: 'No cities match'
       });
 
-      // Clamp Pick Up & Drop Off qty inputs to valid ranges
-      const puMax = state.txSelections.pickupComm ? Math.max(1, state.bankStock[state.txSelections.pickupComm] ?? 1) : 5;
+      // Clamp Pick Up qty to bankStock; if 0 available, drop to 0 and outline red
+      const puQtyBox = document.getElementById('pickup-qty-box');
       const puQtyEl = document.getElementById('pickup-qty');
-      puQtyEl.max = puMax;
-      if ((Number(puQtyEl.value) || 1) > puMax) puQtyEl.value = puMax;
-      if ((Number(puQtyEl.value) || 0) < 1) puQtyEl.value = 1;
+      if (state.txSelections.pickupComm) {
+        const avail = state.bankStock[state.txSelections.pickupComm] ?? 0;
+        puQtyEl.max = avail;
+        if (avail <= 0) {
+          puQtyEl.value = 0;
+          puQtyBox.classList.add('ring-2', 'ring-rose-500', 'border-rose-500');
+        } else {
+          puQtyBox.classList.remove('ring-2', 'ring-rose-500', 'border-rose-500');
+          if ((Number(puQtyEl.value) || 1) > avail) puQtyEl.value = avail;
+          if ((Number(puQtyEl.value) || 0) < 1) puQtyEl.value = 1;
+        }
+      } else {
+        puQtyEl.max = 5;
+        puQtyBox.classList.remove('ring-2', 'ring-rose-500', 'border-rose-500');
+        if ((Number(puQtyEl.value) || 0) < 1) puQtyEl.value = 1;
+      }
 
       const doMax = state.txSelections.dropoffComm ? Math.max(1, myInv[state.txSelections.dropoffComm] || 1) : 5;
       const doQtyEl = document.getElementById('dropoff-qty');
@@ -1416,12 +1536,53 @@
       return holders;
     }
 
+    const INDIRECT_PALETTE = [
+      { dot: 'bg-cyan-400',   pill: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200',     border: 'border-cyan-400/80' },
+      { dot: 'bg-violet-400', pill: 'bg-violet-500/15 border-violet-500/40 text-violet-200', border: 'border-violet-400/80' },
+      { dot: 'bg-pink-400',   pill: 'bg-pink-500/15 border-pink-500/40 text-pink-200',     border: 'border-pink-400/80' },
+      { dot: 'bg-teal-400',   pill: 'bg-teal-500/15 border-teal-500/40 text-teal-200',     border: 'border-teal-400/80' },
+      { dot: 'bg-orange-400', pill: 'bg-orange-500/15 border-orange-500/40 text-orange-200', border: 'border-orange-400/80' },
+      { dot: 'bg-indigo-400', pill: 'bg-indigo-500/15 border-indigo-500/40 text-indigo-200', border: 'border-indigo-400/80' }
+    ];
+
     function matchesWordStart(text, query) {
       if (!query) return true;
       const lower = text.toLowerCase();
       if (lower.startsWith(query)) return true;
       const words = lower.split(/[\s,.\-]+/).filter(Boolean);
       return words.some(w => w.startsWith(query));
+    }
+
+    function buildIndirectColorMap(items) {
+      const map = {};
+      let idx = 0;
+      items.forEach(item => {
+        if (item.score === 2 && item.matchedVia) {
+          if (!map[item.matchedVia]) {
+            map[item.matchedVia] = INDIRECT_PALETTE[idx % INDIRECT_PALETTE.length];
+            idx++;
+          }
+        }
+      });
+      return map;
+    }
+
+    function renderIndirectBubbles(containerId, colorMap) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const entries = Object.entries(colorMap);
+      if (entries.length === 0) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      el.classList.remove('hidden');
+      el.innerHTML = `<span class="text-[11px] text-slate-500 mr-0.5">Via:</span>` + entries.map(([term, pal]) => `
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-medium ${pal.pill}">
+          <span class="w-2 h-2 rounded-full ${pal.dot}"></span>
+          ${term}
+        </span>
+      `).join('');
     }
 
     function renderExplorer() {
@@ -1431,6 +1592,7 @@
       if (!q && !state.explorerFilter) {
         container.classList.add('hidden');
         container.innerHTML = '';
+        renderIndirectBubbles('explorer-indirect-bubbles', {});
         return;
       }
 
@@ -1444,11 +1606,11 @@
       if (showComms) {
         Object.entries(COMMODITIES).forEach(([comm, info]) => {
           const direct = matchesWordStart(comm, q);
-          const indirect = !direct && info.cities.some(c => matchesWordStart(c, q));
-          if (q && !direct && !indirect) return;
+          const matchedCity = !direct ? info.cities.find(c => matchesWordStart(c, q)) : null;
+          if (q && !direct && !matchedCity) return;
 
           const score = !q ? 0 : (comm.toLowerCase().startsWith(q) ? 0 : direct ? 1 : 2);
-          items.push({ type: 'comm', name: comm, info, score });
+          items.push({ type: 'comm', name: comm, info, score, matchedVia: matchedCity || null });
         });
       }
 
@@ -1456,15 +1618,17 @@
         ALL_CITIES.forEach(city => {
           const comms = CITY_COMMODITIES[city] || [];
           const direct = matchesWordStart(city, q);
-          const indirect = !direct && comms.some(c => matchesWordStart(c, q));
-          if (q && !direct && !indirect) return;
+          const matchedComm = !direct ? comms.find(c => matchesWordStart(c, q)) : null;
+          if (q && !direct && !matchedComm) return;
 
           const score = !q ? 0 : (city.toLowerCase().startsWith(q) ? 0 : direct ? 1 : 2);
-          items.push({ type: 'city', name: city, comms, score });
+          items.push({ type: 'city', name: city, comms, score, matchedVia: matchedComm || null });
         });
       }
 
       items.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+      const colorMap = buildIndirectColorMap(items);
+      renderIndirectBubbles('explorer-indirect-bubbles', colorMap);
       const singleKey = items.length === 1 ? `${items[0].type}:${items[0].name}` : null;
 
       const cards = items.map(item => {
@@ -1491,7 +1655,7 @@
           const cardSurface = isOpen
             ? 'bg-slate-950/90 border border-amber-500/60 ring-1 ring-amber-500/30'
             : isIndirect
-              ? 'bg-slate-900/45 border-2 border-dotted border-slate-600/80'
+              ? `bg-slate-900/45 border-2 border-dotted ${colorMap[item.matchedVia]?.border || 'border-slate-600/80'}`
               : outOfStock
                 ? 'bg-slate-950/90 border border-rose-500/40'
                 : 'bg-slate-950/90 border border-slate-800';
@@ -1532,7 +1696,7 @@
           const cardSurface = isOpen
             ? 'bg-slate-950/90 border border-amber-500/60 ring-1 ring-amber-500/30'
             : isIndirect
-              ? 'bg-slate-900/45 border-2 border-dotted border-slate-600/80'
+              ? `bg-slate-900/45 border-2 border-dotted ${colorMap[item.matchedVia]?.border || 'border-slate-600/80'}`
               : 'bg-slate-950/90 border border-slate-800';
           return `
             <div class="${cardSurface} rounded-xl overflow-hidden transition">
@@ -1806,8 +1970,9 @@
       document.getElementById('btn-open-pickup').addEventListener('click', () => {
         state.txSelections.pickupComm = '';
         state.txSelections.pickupCity = '';
-        state.pickerQueries.puComm = '';
-        state.pickerQueries.puCity = '';
+        state.puFindQuery = '';
+        state.puFindFilter = null;
+        document.getElementById('pu-find-search').value = '';
         document.getElementById('pickup-qty').value = 1;
         openTxModal('pickup');
       });
@@ -1862,13 +2027,66 @@
         const clrBtn = e.target.closest('[data-picker-clear]');
         if (clrBtn) {
           const cid = clrBtn.getAttribute('data-picker-clear');
-          if (cid === 'pu-comm-picker') state.txSelections.pickupComm = '';
-          else if (cid === 'pu-city-picker') state.txSelections.pickupCity = '';
-          else if (cid === 'do-comm-picker') state.txSelections.dropoffComm = '';
+          if (cid === 'do-comm-picker') state.txSelections.dropoffComm = '';
           else if (cid === 'do-city-picker') state.txSelections.dropoffCity = '';
           else if (cid === 'arb-comm-picker') state.txSelections.arbComm = '';
           renderTxModal();
+          return;
         }
+        const puPick = e.target.closest('[data-pu-pick-type]');
+        if (puPick) {
+          const pType = puPick.getAttribute('data-pu-pick-type');
+          const pVal = puPick.getAttribute('data-pu-pick-val');
+          if (pType === 'comm') state.txSelections.pickupComm = pVal;
+          else state.txSelections.pickupCity = pVal;
+          state.puFindQuery = '';
+          document.getElementById('pu-find-search').value = '';
+          renderTxModal();
+          return;
+        }
+        const puClr = e.target.closest('[data-pu-clear]');
+        if (puClr) {
+          const which = puClr.getAttribute('data-pu-clear');
+          if (which === 'comm') state.txSelections.pickupComm = '';
+          else state.txSelections.pickupCity = '';
+          renderTxModal();
+        }
+      });
+
+      txModalEl.addEventListener('change', (e) => {
+        if (e.target.id === 'pu-sel-comm') {
+          state.txSelections.pickupComm = e.target.value;
+          renderTxModal();
+        } else if (e.target.id === 'pu-sel-city') {
+          state.txSelections.pickupCity = e.target.value;
+          renderTxModal();
+        }
+      });
+
+      const puSearchInp = document.getElementById('pu-find-search');
+      const puClearSearch = document.getElementById('btn-clear-pu-search');
+      puSearchInp.addEventListener('input', () => {
+        state.puFindQuery = puSearchInp.value;
+        puClearSearch.classList.toggle('hidden', !state.puFindQuery);
+        renderTxModal();
+      });
+      puClearSearch.addEventListener('click', () => {
+        puSearchInp.value = '';
+        state.puFindQuery = '';
+        puClearSearch.classList.add('hidden');
+        renderTxModal();
+      });
+      ['comm', 'city'].forEach(f => {
+        document.getElementById(`pu-filter-${f}`).addEventListener('click', () => {
+          state.puFindFilter = state.puFindFilter === f ? null : f;
+          ['comm', 'city'].forEach(k => {
+            const el = document.getElementById(`pu-filter-${k}`);
+            el.className = k === state.puFindFilter
+              ? 'px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-medium'
+              : 'px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-medium';
+          });
+          renderTxModal();
+        });
       });
 
       function flashInvalid(el) {
@@ -1940,12 +2158,17 @@
         const comm = state.txSelections.pickupComm;
         const city = state.txSelections.pickupCity;
         const qtyEl = document.getElementById('pickup-qty');
+        const qtyBox = document.getElementById('pickup-qty-box');
         const qty = Number(qtyEl.value);
-        if (!comm) { flashInvalid(document.getElementById('pu-comm-picker')); showToast('Select a commodity', 'error'); return; }
-        if (!city) { flashInvalid(document.getElementById('pu-city-picker')); showToast('Select a pickup city', 'error'); return; }
-        if (!(CITY_COMMODITIES[city] || []).includes(comm)) { flashInvalid(document.getElementById('pu-city-picker')); showToast(`${comm} is not available at ${city}`, 'error'); return; }
+        if (!comm) { flashInvalid(document.getElementById('pu-slot-comm')); showToast('Select a commodity', 'error'); return; }
+        if (!city) { flashInvalid(document.getElementById('pu-slot-city')); showToast('Select a pickup city', 'error'); return; }
+        if (!(CITY_COMMODITIES[city] || []).includes(comm)) { flashInvalid(document.getElementById('pu-slot-city')); showToast(`${comm} is not available at ${city}`, 'error'); return; }
         const avail = state.bankStock[comm] ?? 0;
-        if (!Number.isInteger(qty) || qty < 1 || qty > avail) { flashInvalid(qtyEl); showToast(`Quantity must be 1–${avail}`, 'error'); return; }
+        if (avail <= 0 || !Number.isInteger(qty) || qty < 1 || qty > avail) {
+          flashInvalid(qtyBox);
+          showToast(avail <= 0 ? `${comm} is out of stock (0 available)` : `Units must be 1–${avail}`, 'error');
+          return;
+        }
         state.txSelections.pickupComm = '';
         state.txSelections.pickupCity = '';
         submitTransaction({ kind: 'pickup', commodity: comm, city, qty });
