@@ -128,13 +128,10 @@
       <!-- SECTION 1: YOUR INVENTORY & QUICK ACTIONS (TOP OF MAIN SCREEN) -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="train-track" class="w-4 h-4 text-amber-400"></i>
-              Your Train Inventory
-            </h2>
-            <p class="text-xs text-slate-400">Tap any carried load to deliver it, or pick up a new load.</p>
-          </div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="train-track" class="w-4 h-4 text-amber-400"></i>
+            My Stuff
+          </h2>
           <span id="my-cash-pill" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 font-mono font-bold text-sm text-emerald-400">$40M</span>
         </div>
 
@@ -167,13 +164,10 @@
       <!-- SECTION 3: COMMODITY & CITY EXPLORER (HIDDEN UNTIL SEARCH/FILTER) -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>
-              Commodity &amp; City Explorer
-            </h2>
-            <p class="text-xs text-slate-400">Type to search or tap Commodities / Cities to browse stock and seed transactions.</p>
-          </div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>
+            Find
+          </h2>
           <div class="flex items-center gap-1.5 text-xs">
             <button id="filter-commodities" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 font-medium transition">Commodities</button>
             <button id="filter-cities" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 font-medium transition">Cities</button>
@@ -304,24 +298,68 @@
           </button>
         </div>
 
-        <!-- MODE C: ARBITRARY / IFTTT -->
-        <div id="panel-arbitrary" class="hidden space-y-3.5">
-          <div class="flex flex-wrap items-center gap-2 text-sm bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-            <select id="arb-actor" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 text-sm font-semibold focus:outline-none focus:border-amber-500"></select>
-            <select id="arb-verb" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-amber-500">
-              <option value="pay">pay</option>
-              <option value="get">get</option>
-            </select>
-            <span class="text-slate-400">$</span>
-            <input id="arb-amount" type="number" min="0" max="500" value="" placeholder="0" class="w-20 min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-semibold text-sm focus:outline-none focus:border-amber-500" />
-            <span class="text-slate-400">M</span>
-            <span id="arb-prep" class="text-slate-300 font-medium">to</span>
-            <select id="arb-target" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-amber-500">
-              <option value="BANK">Bank</option>
-            </select>
-            <span class="text-slate-300 font-medium">for</span>
-            <input id="arb-reason" type="text" maxlength="60" placeholder="e.g. Track build, Train upgrade, Revert" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-500" />
+        <!-- MODE C: ARBITRARY (BLOCKY TABULAR SENTENCE) -->
+        <div id="panel-arbitrary" class="hidden space-y-2.5">
+          <!-- Row 1: Source -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex items-center gap-2">
+            <select id="arb-actor" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 text-sm font-bold focus:outline-none focus:border-amber-500"></select>
           </div>
+
+          <!-- Row 2A: Amount Payload -->
+          <div id="arb-row-amount" class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex items-center gap-2">
+            <select id="arb-amount-verb" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-amber-500">
+              <option value="gives">gives</option>
+              <option value="gets">gets</option>
+            </select>
+            <div class="flex-1 flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-3 min-h-[40px]">
+              <span class="text-slate-400 font-semibold">$</span>
+              <input id="arb-amount" type="number" min="0" max="500" value="" placeholder="0" class="w-full bg-transparent text-white font-semibold text-sm focus:outline-none" />
+              <span class="text-slate-400 font-semibold">M</span>
+            </div>
+            <button id="btn-remove-arb-amount" type="button" class="hidden p-2 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-slate-800 transition" title="Remove amount">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Row 2B: Asset Payload -->
+          <div id="arb-row-asset" class="hidden bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center gap-2">
+              <select id="arb-asset-verb" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-amber-500">
+                <option value="gives">gives</option>
+                <option value="gets">gets</option>
+              </select>
+              <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden min-h-[40px]">
+                <button id="arb-qty-minus" type="button" class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">-</button>
+                <input id="arb-qty" type="number" min="1" max="5" value="1" class="w-10 text-center bg-transparent text-white font-semibold text-sm focus:outline-none" />
+                <button id="arb-qty-plus" type="button" class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">+</button>
+              </div>
+              <span class="text-slate-400 text-sm">×</span>
+              <div class="flex-1 text-xs text-slate-400">Commodity below</div>
+              <button id="btn-remove-arb-asset" type="button" class="hidden p-2 rounded-lg text-slate-400 hover:text-rose-300 hover:bg-slate-800 transition" title="Remove asset">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div id="arb-comm-picker"></div>
+          </div>
+
+          <!-- Add Second Payload Divider Button -->
+          <button id="btn-add-arb-payload" type="button" class="w-full py-1.5 text-xs font-mono font-semibold text-slate-400 hover:text-amber-300 flex items-center justify-center gap-2 transition">
+            <span class="flex-1 border-t border-dashed border-slate-700"></span>
+            <span id="add-arb-payload-label">+ Asset</span>
+            <span class="flex-1 border-t border-dashed border-slate-700"></span>
+          </button>
+
+          <!-- Row 3: Target & Reason -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center gap-2">
+              <span id="arb-prep" class="text-xs font-semibold uppercase tracking-wider text-slate-400 px-1">to / from</span>
+              <select id="arb-target" class="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-amber-500">
+                <option value="BANK">Bank</option>
+              </select>
+            </div>
+            <input id="arb-reason" type="text" maxlength="60" placeholder="Note / Reason (optional)" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+
           <button id="btn-submit-arbitrary" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
             <i data-lucide="check" class="w-4 h-4"></i>
             Execute
@@ -456,14 +494,18 @@
         pickupComm: '',
         pickupCity: '',
         dropoffComm: '',
-        dropoffCity: ''
+        dropoffCity: '',
+        arbComm: ''
       },
       pickerQueries: {
         puComm: '',
         puCity: '',
         doComm: '',
-        doCity: ''
-      }
+        doCity: '',
+        arbComm: ''
+      },
+      arbShowAmount: true,
+      arbShowAsset: false
     };
 
     let trysteroRoom = null;
@@ -711,24 +753,46 @@
         state.bankStock[comm] = Math.min(maxStock, (state.bankStock[comm] ?? 0) + qty);
         actor.cash += payout;
       } else if (tx.kind === 'arbitrary') {
-        const amt = Number(tx.amount) || 0;
-        if (tx.verb === 'pay') {
-          actor.cash -= amt;
-          if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
-            state.players[tx.targetId].cash += amt;
-          }
-        } else {
-          actor.cash += amt;
-          if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
-            state.players[tx.targetId].cash -= amt;
+        // Cash payload
+        if (tx.hasAmount !== false && Number(tx.amount) > 0) {
+          const amt = Number(tx.amount) || 0;
+          const aVerb = tx.amountVerb || (tx.verb === 'get' ? 'gets' : 'gives');
+          if (aVerb === 'gives') {
+            actor.cash -= amt;
+            if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
+              state.players[tx.targetId].cash += amt;
+            }
+          } else {
+            actor.cash += amt;
+            if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
+              state.players[tx.targetId].cash -= amt;
+            }
           }
         }
-        if (tx.dumpCommodity) {
-          const dQty = Math.max(1, Number(tx.dumpQty) || 1);
-          actor.inventory[tx.dumpCommodity] = Math.max(0, (actor.inventory[tx.dumpCommodity] || 0) - dQty);
-          if (actor.inventory[tx.dumpCommodity] === 0) delete actor.inventory[tx.dumpCommodity];
-          const maxStock = COMMODITIES[tx.dumpCommodity]?.max ?? 5;
-          state.bankStock[tx.dumpCommodity] = Math.min(maxStock, (state.bankStock[tx.dumpCommodity] ?? 0) + dQty);
+        // Asset payload (or legacy dumpCommodity)
+        const comm = tx.commodity || tx.dumpCommodity;
+        const cQty = Math.max(1, Number(tx.qty || tx.dumpQty) || 1);
+        const cVerb = tx.assetVerb || 'gives';
+        if (comm) {
+          const maxStock = COMMODITIES[comm]?.max ?? 5;
+          if (cVerb === 'gives') {
+            actor.inventory[comm] = Math.max(0, (actor.inventory[comm] || 0) - cQty);
+            if (actor.inventory[comm] === 0) delete actor.inventory[comm];
+            if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
+              state.players[tx.targetId].inventory[comm] = (state.players[tx.targetId].inventory[comm] || 0) + cQty;
+            } else {
+              state.bankStock[comm] = Math.min(maxStock, (state.bankStock[comm] ?? 0) + cQty);
+            }
+          } else {
+            actor.inventory[comm] = (actor.inventory[comm] || 0) + cQty;
+            if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
+              const tInv = state.players[tx.targetId].inventory;
+              tInv[comm] = Math.max(0, (tInv[comm] || 0) - cQty);
+              if (tInv[comm] === 0) delete tInv[comm];
+            } else {
+              state.bankStock[comm] = Math.max(0, (state.bankStock[comm] ?? 0) - cQty);
+            }
+          }
         }
       }
 
@@ -1285,12 +1349,12 @@
       if ((Number(doQtyEl.value) || 1) > doMax) doQtyEl.value = doMax;
       if ((Number(doQtyEl.value) || 0) < 1) doQtyEl.value = 1;
 
-      // 3. Arbitrary actor & target dropdowns
+      // 3. Arbitrary actor, target, payload rows & typable commodity picker
       const arbActor = document.getElementById('arb-actor');
       const prevActor = arbActor.value || state.myId;
       const allPlayers = Object.values(state.players);
       arbActor.innerHTML = allPlayers.map(p =>
-        `<option value="${p.id}">${p.id === state.myId ? `I (${p.name})` : p.name}</option>`
+        `<option value="${p.id}">${p.id === state.myId ? `${p.name} (me)` : p.name}</option>`
       ).join('');
       if ([...arbActor.options].some(o => o.value === prevActor)) arbActor.value = prevActor;
 
@@ -1299,6 +1363,41 @@
       arbTarget.innerHTML = `<option value="BANK">Bank</option>` +
         allPlayers.filter(p => p.id !== arbActor.value).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
       if ([...arbTarget.options].some(o => o.value === prevTarget)) arbTarget.value = prevTarget;
+
+      // Show/hide Amount & Asset rows + "+ Asset / + Amount" divider
+      const rowAmt = document.getElementById('arb-row-amount');
+      const rowAst = document.getElementById('arb-row-asset');
+      const addBtn = document.getElementById('btn-add-arb-payload');
+      const addLbl = document.getElementById('add-arb-payload-label');
+      const rmAmt = document.getElementById('btn-remove-arb-amount');
+      const rmAst = document.getElementById('btn-remove-arb-asset');
+
+      rowAmt.classList.toggle('hidden', !state.arbShowAmount);
+      rowAst.classList.toggle('hidden', !state.arbShowAsset);
+      rmAmt.classList.toggle('hidden', !(state.arbShowAmount && state.arbShowAsset));
+      rmAst.classList.toggle('hidden', !(state.arbShowAmount && state.arbShowAsset));
+
+      if (state.arbShowAmount && state.arbShowAsset) {
+        addBtn.classList.add('hidden');
+      } else {
+        addBtn.classList.remove('hidden');
+        addLbl.textContent = state.arbShowAmount ? '+ Asset' : '+ Amount';
+      }
+
+      if (state.arbShowAsset) {
+        const actorInv = state.players[arbActor.value]?.inventory || {};
+        const aVerb = document.getElementById('arb-asset-verb').value;
+        const arbComms = Object.keys(COMMODITIES);
+        renderSearchablePicker({
+          containerId: 'arb-comm-picker',
+          queryKey: 'arbComm',
+          selectedVal: state.txSelections.arbComm,
+          options: arbComms,
+          placeholder: 'Type commodity name...',
+          emptyMsg: 'No commodities match',
+          badgeFormatter: c => aVerb === 'gives' ? `held: ${actorInv[c] || 0}` : `bank: ${state.bankStock[c] ?? 0}`
+        });
+      }
 
       if (window.lucide) {
         try { window.lucide.createIcons(); } catch (e) {}
@@ -1388,10 +1487,18 @@
             `<span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-500/30 text-xs text-sky-200">${h.name}: ${h.qty}</span>`
           ).join('');
 
+          const isIndirect = item.score === 2;
+          const cardSurface = isOpen
+            ? 'bg-slate-950/90 border border-amber-500/60 ring-1 ring-amber-500/30'
+            : isIndirect
+              ? 'bg-slate-900/45 border-2 border-dotted border-slate-600/80'
+              : outOfStock
+                ? 'bg-slate-950/90 border border-rose-500/40'
+                : 'bg-slate-950/90 border border-slate-800';
           return `
-            <div class="bg-slate-950/90 border ${isOpen ? 'border-amber-500/60 ring-1 ring-amber-500/30' : outOfStock ? 'border-rose-500/40' : 'border-slate-800'} rounded-xl overflow-hidden transition">
+            <div class="${cardSurface} rounded-xl overflow-hidden transition">
               <button type="button" data-exp-toggle="${key}" class="w-full text-left px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-900/60 transition">
-                <span class="font-bold text-base sm:text-lg text-white">${comm}</span>
+                <span class="font-bold text-base sm:text-lg ${isIndirect && !isOpen ? 'text-slate-300' : 'text-white'}">${comm}</span>
                 ${outOfStock
                   ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-xs font-bold uppercase text-rose-300">Out</span>`
                   : `<div class="flex items-center gap-1.5" title="${stock} of ${info.max} in bank">${dotsHtml}</div>`
@@ -1421,10 +1528,16 @@
           const hasPickup = comms.length > 0;
           const hasAnyInInv = Object.keys(myInv).length > 0;
 
+          const isIndirect = item.score === 2;
+          const cardSurface = isOpen
+            ? 'bg-slate-950/90 border border-amber-500/60 ring-1 ring-amber-500/30'
+            : isIndirect
+              ? 'bg-slate-900/45 border-2 border-dotted border-slate-600/80'
+              : 'bg-slate-950/90 border border-slate-800';
           return `
-            <div class="bg-slate-950/90 border ${isOpen ? 'border-amber-500/60 ring-1 ring-amber-500/30' : 'border-slate-800'} rounded-xl overflow-hidden transition">
+            <div class="${cardSurface} rounded-xl overflow-hidden transition">
               <button type="button" data-exp-toggle="${key}" class="w-full text-left px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-900/60 transition">
-                <span class="font-bold text-base sm:text-lg text-white">${city}</span>
+                <span class="font-bold text-base sm:text-lg ${isIndirect && !isOpen ? 'text-slate-300' : 'text-white'}">${city}</span>
                 <span class="text-xs uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-medium">City</span>
               </button>
               ${isOpen ? `
@@ -1490,9 +1603,19 @@
         return `delivered <b>${tx.qty}× ${tx.commodity}</b> at <b>${tx.city}</b> for <b class="text-emerald-400">+$${tx.amount}M</b>`;
       } else {
         const targetName = tx.targetId === 'BANK' ? 'Bank' : (state.players[tx.targetId]?.name || 'Peer');
-        const prep = tx.verb === 'pay' ? 'paid' : 'received';
-        const dir = tx.verb === 'pay' ? 'to' : 'from';
-        return `${prep} <b class="${tx.verb === 'pay' ? 'text-rose-400' : 'text-emerald-400'}">$${tx.amount}M</b> ${dir} <b>${targetName}</b>${tx.reason ? ` (${tx.reason})` : ''}`;
+        const parts = [];
+        if (tx.hasAmount !== false && Number(tx.amount) >= 0 && (tx.amount !== undefined && tx.amount !== null && !tx.commodity || Number(tx.amount) > 0)) {
+          const aVerb = tx.amountVerb || (tx.verb === 'get' ? 'gets' : 'gives');
+          parts.push(`${aVerb} <b class="${aVerb === 'gives' ? 'text-rose-400' : 'text-emerald-400'}">$${tx.amount}M</b>`);
+        }
+        const comm = tx.commodity || tx.dumpCommodity;
+        if (comm) {
+          const cVerb = tx.assetVerb || 'gives';
+          const cQty = tx.qty || tx.dumpQty || 1;
+          parts.push(`${cVerb} <b>${cQty}× ${comm}</b>`);
+        }
+        const summary = parts.length ? parts.join(' &amp; ') : 'updated ledger';
+        return `${summary} ↔ <b>${targetName}</b>${tx.reason ? ` (${tx.reason})` : ''}`;
       }
     }
 
@@ -1667,15 +1790,16 @@
         const dumpBtn = e.target.closest('[data-inv-dump]');
         if (dumpBtn) {
           const comm = dumpBtn.getAttribute('data-inv-dump');
-          state.pendingDump = { commodity: comm, qty: 1 };
-          openTxModal('arbitrary');
+          state.arbShowAmount = false;
+          state.arbShowAsset = true;
+          state.txSelections.arbComm = comm;
+          state.pickerQueries.arbComm = '';
           document.getElementById('arb-actor').value = state.myId;
-          document.getElementById('arb-verb').value = 'pay';
-          document.getElementById('arb-prep').textContent = 'to';
-          document.getElementById('arb-amount').value = 0;
+          document.getElementById('arb-asset-verb').value = 'gives';
+          document.getElementById('arb-qty').value = 1;
           document.getElementById('arb-target').value = 'BANK';
-          document.getElementById('arb-reason').value = `Dump 1× ${comm}`;
-          showToast(`Seeded dump for ${comm} — tap Execute to confirm`, 'info');
+          document.getElementById('arb-reason').value = 'Dump cargo';
+          openTxModal('arbitrary');
         }
       });
 
@@ -1689,6 +1813,11 @@
       });
 
       document.getElementById('btn-open-arbitrary').addEventListener('click', () => {
+        state.arbShowAmount = true;
+        state.arbShowAsset = false;
+        state.txSelections.arbComm = '';
+        document.getElementById('arb-amount').value = '';
+        document.getElementById('arb-reason').value = '';
         openTxModal('arbitrary');
       });
 
@@ -1726,6 +1855,7 @@
           else if (cid === 'pu-city-picker') { state.txSelections.pickupCity = val; state.pickerQueries.puCity = ''; }
           else if (cid === 'do-comm-picker') { state.txSelections.dropoffComm = val; state.pickerQueries.doComm = ''; }
           else if (cid === 'do-city-picker') { state.txSelections.dropoffCity = val; state.pickerQueries.doCity = ''; }
+          else if (cid === 'arb-comm-picker') { state.txSelections.arbComm = val; state.pickerQueries.arbComm = ''; }
           renderTxModal();
           return;
         }
@@ -1736,6 +1866,7 @@
           else if (cid === 'pu-city-picker') state.txSelections.pickupCity = '';
           else if (cid === 'do-comm-picker') state.txSelections.dropoffComm = '';
           else if (cid === 'do-city-picker') state.txSelections.dropoffCity = '';
+          else if (cid === 'arb-comm-picker') state.txSelections.arbComm = '';
           renderTxModal();
         }
       });
@@ -1779,10 +1910,30 @@
         else if (e.target.value !== '' && v < 1) e.target.value = 1;
       });
 
-      document.getElementById('arb-verb').addEventListener('change', (e) => {
-        document.getElementById('arb-prep').textContent = e.target.value === 'pay' ? 'to' : 'from';
-      });
       document.getElementById('arb-actor').addEventListener('change', () => renderTxModal());
+      document.getElementById('arb-asset-verb').addEventListener('change', () => renderTxModal());
+      document.getElementById('arb-qty-minus').addEventListener('click', () => {
+        const el = document.getElementById('arb-qty');
+        el.value = Math.max(1, (Number(el.value) || 1) - 1);
+      });
+      document.getElementById('arb-qty-plus').addEventListener('click', () => {
+        const el = document.getElementById('arb-qty');
+        el.value = Math.min(5, (Number(el.value) || 1) + 1);
+      });
+      document.getElementById('btn-add-arb-payload').addEventListener('click', () => {
+        if (!state.arbShowAmount) state.arbShowAmount = true;
+        else if (!state.arbShowAsset) state.arbShowAsset = true;
+        renderTxModal();
+      });
+      document.getElementById('btn-remove-arb-amount').addEventListener('click', () => {
+        state.arbShowAmount = false;
+        renderTxModal();
+      });
+      document.getElementById('btn-remove-arb-asset').addEventListener('click', () => {
+        state.arbShowAsset = false;
+        state.txSelections.arbComm = '';
+        renderTxModal();
+      });
 
       // Submit Pick Up
       document.getElementById('btn-submit-pickup').addEventListener('click', () => {
@@ -1822,24 +1973,51 @@
       // Submit Arbitrary
       document.getElementById('btn-submit-arbitrary').addEventListener('click', () => {
         const actorId = document.getElementById('arb-actor').value || state.myId;
-        const verb = document.getElementById('arb-verb').value;
-        const amtEl = document.getElementById('arb-amount');
-        if (amtEl.value.trim() === '' || Number(amtEl.value) < 0) { flashInvalid(amtEl); showToast('Enter a valid dollar amount', 'error'); return; }
-        const amount = Number(amtEl.value);
         const targetId = document.getElementById('arb-target').value;
         const reason = document.getElementById('arb-reason').value.trim();
-        const dumpInfo = state.pendingDump;
-        state.pendingDump = null;
-        amtEl.value = '';
+
+        let amount = 0;
+        let amountVerb = 'gives';
+        if (state.arbShowAmount) {
+          const amtEl = document.getElementById('arb-amount');
+          if (amtEl.value.trim() === '' || Number(amtEl.value) < 0) {
+            flashInvalid(amtEl);
+            showToast('Enter a valid dollar amount', 'error');
+            return;
+          }
+          amount = Number(amtEl.value);
+          amountVerb = document.getElementById('arb-amount-verb').value;
+        }
+
+        let commodity = '';
+        let qty = 0;
+        let assetVerb = 'gives';
+        if (state.arbShowAsset) {
+          commodity = state.txSelections.arbComm;
+          if (!commodity) {
+            flashInvalid(document.getElementById('arb-comm-picker'));
+            showToast('Select a commodity', 'error');
+            return;
+          }
+          const qtyEl = document.getElementById('arb-qty');
+          qty = Math.max(1, Number(qtyEl.value) || 1);
+          assetVerb = document.getElementById('arb-asset-verb').value;
+        }
+
+        document.getElementById('arb-amount').value = '';
         document.getElementById('arb-reason').value = '';
+        state.txSelections.arbComm = '';
         submitTransaction({
           kind: 'arbitrary',
           actorId,
-          verb,
+          hasAmount: state.arbShowAmount,
           amount,
+          amountVerb,
+          commodity,
+          qty,
+          assetVerb,
           targetId,
-          reason,
-          ...(dumpInfo ? { dumpCommodity: dumpInfo.commodity, dumpQty: dumpInfo.qty } : {})
+          reason
         });
       });
 
@@ -1920,32 +2098,48 @@
         }
         renderTxModal();
 
-        let verb = 'pay';
-        let amount = tx.amount ?? 0;
-        let targetId = 'BANK';
+        let targetId = tx.targetId || 'BANK';
         let reason = '';
 
         if (tx.kind === 'pickup') {
-          verb = 'pay';
-          amount = 0;
+          state.arbShowAmount = false;
+          state.arbShowAsset = true;
+          state.txSelections.arbComm = tx.commodity;
+          document.getElementById('arb-asset-verb').value = 'gives';
+          document.getElementById('arb-qty').value = tx.qty || 1;
           reason = `Revert pickup: ${tx.qty}× ${tx.commodity} at ${tx.city}`;
         } else if (tx.kind === 'dropoff') {
-          verb = 'pay';
-          amount = tx.amount ?? 0;
+          state.arbShowAmount = true;
+          state.arbShowAsset = true;
+          state.txSelections.arbComm = tx.commodity;
+          document.getElementById('arb-amount-verb').value = 'gives';
+          document.getElementById('arb-amount').value = tx.amount ?? 0;
+          document.getElementById('arb-asset-verb').value = 'gets';
+          document.getElementById('arb-qty').value = tx.qty || 1;
           reason = `Revert delivery: ${tx.qty}× ${tx.commodity} at ${tx.city}`;
         } else {
-          verb = tx.verb === 'pay' ? 'get' : 'pay';
-          amount = tx.amount ?? 0;
-          targetId = tx.targetId || 'BANK';
+          const hadAmt = tx.hasAmount !== false && (tx.amount !== undefined && tx.amount !== null);
+          const hadAsset = Boolean(tx.commodity || tx.dumpCommodity);
+          state.arbShowAmount = hadAmt || !hadAsset;
+          state.arbShowAsset = hadAsset;
+          if (state.arbShowAmount) {
+            const origAVerb = tx.amountVerb || (tx.verb === 'get' ? 'gets' : 'gives');
+            document.getElementById('arb-amount-verb').value = origAVerb === 'gives' ? 'gets' : 'gives';
+            document.getElementById('arb-amount').value = tx.amount ?? 0;
+          }
+          if (state.arbShowAsset) {
+            state.txSelections.arbComm = tx.commodity || tx.dumpCommodity || '';
+            const origCVerb = tx.assetVerb || 'gives';
+            document.getElementById('arb-asset-verb').value = origCVerb === 'gives' ? 'gets' : 'gives';
+            document.getElementById('arb-qty').value = tx.qty || tx.dumpQty || 1;
+          }
           reason = `Revert: ${tx.reason || 'Arbitrary tx'}`;
         }
 
-        document.getElementById('arb-verb').value = verb;
-        document.getElementById('arb-prep').textContent = verb === 'pay' ? 'to' : 'from';
-        document.getElementById('arb-amount').value = amount;
         const arbTarget = document.getElementById('arb-target');
         if ([...arbTarget.options].some(o => o.value === targetId)) arbTarget.value = targetId;
         document.getElementById('arb-reason').value = reason;
+        renderTxModal();
 
         showToast('Seeded revert in Arbitrary — review & execute', 'info');
       });
