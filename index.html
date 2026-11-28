@@ -807,16 +807,7 @@
       try {
         const mod = await loadTrysteroStrategy(strategy);
         const joinRoom = mod.joinRoom;
-        trysteroRoom = joinRoom(
-          { appId: 'empire-bank-p2p-v2' },
-          state.roomCode,
-          {
-            onJoinError: (details) => {
-              logDebug('ERROR', 'Trystero onJoinError', details);
-              showToast(`Join error: ${details?.error || 'Peer handshake failed'}`, 'error');
-            }
-          }
-        );
+        trysteroRoom = joinRoom({ appId: 'empire-bank-p2p-v2' }, state.roomCode);
         if (typeof trysteroRoom.onError === 'function') {
           trysteroRoom.onError((err) => {
             logDebug('ERROR', 'Trystero room.onError', err);
