@@ -56,6 +56,10 @@
           <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Share</span>
         </button>
+        <button id="btn-manage-game" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition" title="Manage players, save or load game">
+          <i data-lucide="settings" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span class="hidden sm:inline">Manage</span>
+        </button>
         <button id="btn-leave-room" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-xs font-medium text-rose-200 flex items-center gap-1.5 transition" title="Leave current session and clear cached state">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Leave</span>
@@ -114,6 +118,10 @@
                   <input id="input-start-cash" type="number" min="0" max="500" value="40" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
                 </div>
               </div>
+              <div>
+                <label for="input-host-roster" class="block text-xs text-slate-300 mb-1">Other Players <span class="text-slate-500">(optional, comma-separated)</span></label>
+                <input id="input-host-roster" type="text" placeholder="e.g. Anna, Ian, Zach" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
+              </div>
             </div>
             <div class="flex gap-2 pt-0.5">
               <button id="btn-host-p2p" type="button" class="flex-1 min-h-[42px] px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
@@ -147,12 +155,20 @@
 
       <!-- SECTION 1: YOUR INVENTORY & QUICK ACTIONS (TOP OF MAIN SCREEN) -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-2xl sm:text-[26px] font-bold text-white flex items-center gap-2.5">
             <i data-lucide="train-track" class="w-6 h-6 text-amber-400"></i>
             My Stuff
           </h2>
-          <span id="my-cash-pill" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 font-mono font-bold text-sm text-emerald-400">$40M</span>
+          <div class="flex items-center gap-2">
+            <select id="select-acting-as" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-200 focus:outline-none focus:border-amber-500" title="Act on behalf of any player"></select>
+            <span id="my-cash-pill" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 font-mono font-bold text-sm text-emerald-400">$40M</span>
+          </div>
+        </div>
+
+        <div id="acting-as-banner" class="hidden flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs sm:text-sm text-amber-200">
+          <span id="acting-as-banner-text" class="font-semibold"></span>
+          <button id="btn-reset-acting-as" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 text-xs font-bold">Back to Me</button>
         </div>
 
         <div id="my-inventory-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
@@ -354,6 +370,7 @@
             </div>
             <input id="build-reason" type="text" maxlength="60" value="Track / Train build" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-500" />
           </div>
+          <div id="build-neg-warn" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs sm:text-sm font-medium text-amber-200 flex items-center gap-2"></div>
           <button id="btn-submit-build" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
             <i data-lucide="check" class="w-4 h-4"></i>
             Execute
@@ -375,6 +392,7 @@
             </div>
             <input id="rent-reason" type="text" maxlength="60" value="Trackage rent" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500" />
           </div>
+          <div id="rent-neg-warn" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs sm:text-sm font-medium text-amber-200 flex items-center gap-2"></div>
           <button id="btn-submit-rent" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
             <i data-lucide="check" class="w-4 h-4"></i>
             Execute
@@ -443,6 +461,7 @@
             <input id="arb-reason" type="text" maxlength="60" placeholder="Note / Reason (optional)" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-500" />
           </div>
 
+          <div id="manual-neg-warn" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs sm:text-sm font-medium text-amber-200 flex items-center gap-2"></div>
           <button id="btn-submit-arbitrary" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
             <i data-lucide="check" class="w-4 h-4"></i>
             Execute
@@ -544,6 +563,61 @@
       </div>
       <div id="map-indirect-bubbles" class="hidden flex flex-wrap items-center gap-1.5"></div>
       <div id="map-city-info" class="text-xs text-slate-400 truncate">Pinch to zoom, drag to pan, or tap any city pin.</div>
+    </div>
+  </div>
+
+  <!-- MANAGE GAME MODAL (ROSTER + SAVE/LOAD JSON) -->
+  <div id="manage-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4 text-amber-400"></i>
+          Manage Game
+        </h2>
+        <button id="btn-close-manage" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto scrollbar-thin space-y-4">
+        <!-- Add Player Seat -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400 block">Add Player Seat</span>
+          <div class="flex gap-2">
+            <input id="input-add-seat-name" type="text" maxlength="24" placeholder="Player name..." class="flex-1 min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <button id="btn-add-seat" type="button" class="min-h-[40px] px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">Add</button>
+          </div>
+          <div id="manage-seats-list" class="space-y-1.5 pt-1"></div>
+        </div>
+
+        <!-- Save / Load Game File -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 block">Save / Load Game File</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-game" type="button" class="min-h-[42px] px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              Save (.json)
+            </button>
+            <label class="min-h-[42px] px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i>
+              Load (.json)
+              <input id="input-import-game" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLAIM SEAT MODAL (ON JOIN) -->
+  <div id="claim-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3">
+      <h2 class="text-base font-bold text-white flex items-center gap-2">
+        <i data-lucide="user-check" class="w-4 h-4 text-amber-400"></i>
+        Pick Your Seat
+      </h2>
+      <p class="text-xs text-slate-400">Select an existing player seat or join as a new player.</p>
+      <div id="claim-seats-list" class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin"></div>
+      <button id="btn-claim-new" type="button" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold"></button>
     </div>
   </div>
 
@@ -665,6 +739,8 @@
       verifyMode: 'instant',
       startCash: 40,
       myId: '',
+      actingAsId: '',
+      seatClaimPrompted: false,
       myName: 'Player 1',
       keyPair: null,
       myPubJwk: null,
@@ -888,13 +964,35 @@
       } catch (e) {}
     }
 
-    function resetBankAndLedger(startCash) {
+    function getActiveActorId() {
+      return (state.actingAsId && state.players[state.actingAsId]) ? state.actingAsId : state.myId;
+    }
+
+    function addPrepopulatedSeats(rawRoster, startCash) {
+      if (!rawRoster) return;
+      rawRoster.split(',').map(n => n.trim()).filter(Boolean).forEach(name => {
+        const seatId = getPlayerIdForName(name);
+        if (!state.players[seatId]) {
+          state.players[seatId] = {
+            id: seatId,
+            name,
+            cash: startCash,
+            inventory: {},
+            pubJwk: null,
+            fingerprint: 'SEAT'
+          };
+        }
+      });
+    }
+
+    function resetBankAndLedger(startCash, rawRoster = '') {
       state.bankStock = {};
       Object.entries(COMMODITIES).forEach(([name, info]) => {
         state.bankStock[name] = info.max;
       });
       state.ledger = [];
       state.pending = [];
+      state.actingAsId = state.myId;
       state.players = {
         [state.myId]: {
           id: state.myId,
@@ -905,6 +1003,7 @@
           fingerprint: state.myFingerprint
         }
       };
+      addPrepopulatedSeats(rawRoster, startCash);
     }
 
     function ensurePlayer(id, name, pubJwk, fingerprint) {
@@ -1112,7 +1211,8 @@
         ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
         logDebug('INFO', `Restored cached session for ${state.roomCode} (${state.ledger.length} txs)`);
       } else {
-        resetBankAndLedger(state.startCash);
+        const rosterStr = isHost ? (document.getElementById('input-host-roster')?.value || '') : '';
+        resetBankAndLedger(state.startCash, rosterStr);
       }
       saveSessionCache();
 
@@ -1225,7 +1325,14 @@
               Object.values(payload.players || {}).forEach(p => {
                 state.players[p.id] = p;
               });
-              ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+              const existingMatch = Object.values(state.players).find(p => p.id === state.myId || p.name.toLowerCase() === state.myName.toLowerCase());
+              const seats = Object.values(state.players).filter(p => p.fingerprint === 'SEAT');
+              if (!state.isHost && !state.seatClaimPrompted && seats.length > 0 && (!existingMatch || existingMatch.fingerprint === 'SEAT')) {
+                state.seatClaimPrompted = true;
+                openClaimSeatModal(seats);
+              } else {
+                ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+              }
               saveSessionCache();
               updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} players)`);
               showToast(`Synced game state from room ${state.roomCode}`, 'success');
@@ -1296,7 +1403,8 @@
         state.pending = cached.pending || [];
         ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
       } else {
-        resetBankAndLedger(state.startCash);
+        const rosterStr = document.getElementById('input-host-roster')?.value || '';
+        resetBankAndLedger(state.startCash, rosterStr);
       }
       saveSessionCache();
       updateConnectionUI('solo', 'Solo Local Mode');
@@ -1338,14 +1446,17 @@
         status === 'solo' ? 'bg-sky-400' : 'bg-slate-500'
       );
 
+      const manageBtn = document.getElementById('btn-manage-game');
       if (state.mode !== 'idle') {
         setupPanel.classList.add('hidden');
         gameView.classList.remove('hidden');
         leaveBtn.classList.remove('hidden');
+        manageBtn.classList.remove('hidden');
       } else {
         setupPanel.classList.remove('hidden');
         gameView.classList.add('hidden');
         leaveBtn.classList.add('hidden');
+        manageBtn.classList.add('hidden');
       }
 
       const qrBtn = document.getElementById('btn-show-qr');
@@ -1365,9 +1476,28 @@
     // 6. INVENTORY, MODAL & TYPABLE SEARCHABLE PICKERS
     // =========================================================================
     function renderMyInventory() {
-      const me = state.players[state.myId];
+      const actorId = getActiveActorId();
+      const me = state.players[actorId];
       const cashPill = document.getElementById('my-cash-pill');
       const listEl = document.getElementById('my-inventory-list');
+      const actSel = document.getElementById('select-acting-as');
+      const actBanner = document.getElementById('acting-as-banner');
+      const actBannerTxt = document.getElementById('acting-as-banner-text');
+
+      if (actSel) {
+        actSel.innerHTML = Object.values(state.players).map(p =>
+          `<option value="${p.id}">${p.id === state.myId ? `${p.name} (me)` : p.name}</option>`
+        ).join('');
+        actSel.value = actorId;
+      }
+      if (actBanner) {
+        if (actorId !== state.myId && me) {
+          actBannerTxt.textContent = `Acting on behalf of ${me.name}`;
+          actBanner.classList.remove('hidden');
+        } else {
+          actBanner.classList.add('hidden');
+        }
+      }
       if (!me) return;
 
       cashPill.textContent = `$${me.cash}M`;
@@ -1469,7 +1599,7 @@
     }
 
     function renderTxModal() {
-      const myInv = state.players[state.myId]?.inventory || {};
+      const myInv = state.players[getActiveActorId()]?.inventory || {};
 
       // 1. Pick Up dynamic payload slots + auto-select single opposing option + embedded Find
       let selComm = state.txSelections.pickupComm;
@@ -1694,14 +1824,15 @@
       if ((Number(doQtyEl.value) || 0) < 1) doQtyEl.value = 1;
 
       // 3. Build & Rent panels
+      const activeActor = state.players[getActiveActorId()];
       const buildActorLbl = document.getElementById('build-actor-label');
-      if (buildActorLbl) buildActorLbl.textContent = `${state.myName} (me)`;
+      if (buildActorLbl) buildActorLbl.textContent = activeActor?.id === state.myId ? `${activeActor.name} (me)` : (activeActor?.name || state.myName);
       const rentActorLbl = document.getElementById('rent-actor-label');
-      if (rentActorLbl) rentActorLbl.textContent = `${state.myName} (me)`;
+      if (rentActorLbl) rentActorLbl.textContent = activeActor?.id === state.myId ? `${activeActor.name} (me)` : (activeActor?.name || state.myName);
       const rentTarget = document.getElementById('rent-target');
       if (rentTarget) {
         const prevRent = rentTarget.value;
-        const peers = Object.values(state.players).filter(p => p.id !== state.myId);
+        const peers = Object.values(state.players).filter(p => p.id !== getActiveActorId());
         rentTarget.innerHTML = peers.length
           ? peers.map(p => `<option value="${p.id}">${p.name}</option>`).join('')
           : `<option value="">No other players yet</option>`;
@@ -1710,7 +1841,7 @@
 
       // 4. Manual (Arbitrary) actor, target, payload rows & typable commodity picker
       const arbActor = document.getElementById('arb-actor');
-      const prevActor = arbActor.value || state.myId;
+      const prevActor = arbActor.value || getActiveActorId();
       const allPlayers = Object.values(state.players);
       arbActor.innerHTML = allPlayers.map(p =>
         `<option value="${p.id}">${p.id === state.myId ? `${p.name} (me)` : p.name}</option>`
@@ -1758,8 +1889,57 @@
         });
       }
 
+      updateNegativeBalanceWarnings();
       if (window.lucide) {
         try { window.lucide.createIcons(); } catch (e) {}
+      }
+    }
+
+    function updateNegativeBalanceWarnings() {
+      const me = state.players[getActiveActorId()];
+      const myCash = me?.cash ?? 0;
+
+      // Build warning
+      const bAmt = Number(document.getElementById('build-amount')?.value) || 0;
+      const bWarn = document.getElementById('build-neg-warn');
+      if (bWarn) {
+        const after = myCash - bAmt;
+        if (bAmt > 0 && after < 0) {
+          bWarn.textContent = `⚠ Balance will go negative ($${after}M)`;
+          bWarn.classList.remove('hidden');
+        } else {
+          bWarn.classList.add('hidden');
+        }
+      }
+
+      // Rent warning
+      const rAmt = Number(document.getElementById('rent-amount')?.value) || 0;
+      const rWarn = document.getElementById('rent-neg-warn');
+      if (rWarn) {
+        const after = myCash - rAmt;
+        if (rAmt > 0 && after < 0) {
+          rWarn.textContent = `⚠ Balance will go negative ($${after}M)`;
+          rWarn.classList.remove('hidden');
+        } else {
+          rWarn.classList.add('hidden');
+        }
+      }
+
+      // Manual warning (checks selected actor + amount verb OR target if getting from a peer)
+      const mWarn = document.getElementById('manual-neg-warn');
+      if (mWarn) {
+        const mAmt = Number(document.getElementById('arb-amount')?.value) || 0;
+        const actorId = document.getElementById('arb-actor')?.value || state.myId;
+        const aVerb = document.getElementById('arb-amount-verb')?.value || 'gives';
+        const actor = state.players[actorId];
+        const actorCash = actor?.cash ?? 0;
+        const after = actorCash - mAmt;
+        if (state.arbShowAmount && aVerb === 'gives' && mAmt > 0 && after < 0) {
+          mWarn.textContent = `⚠ ${actor?.name || 'Player'}'s balance will go negative ($${after}M)`;
+          mWarn.classList.remove('hidden');
+        } else {
+          mWarn.classList.add('hidden');
+        }
       }
     }
 
@@ -1836,7 +2016,7 @@
       }
 
       container.classList.remove('hidden');
-      const myInv = state.players[state.myId]?.inventory || {};
+      const myInv = state.players[getActiveActorId()]?.inventory || {};
       const items = [];
 
       const showComms = !state.explorerFilter || state.explorerFilter === 'commodities';
@@ -1991,7 +2171,10 @@
                 <span class="font-bold text-sm text-white truncate">${p.name}</span>
                 ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">YOU</span>` : ''}
               </div>
-              <span class="font-mono font-bold text-base text-emerald-400">$${p.cash}M</span>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-base text-emerald-400">$${p.cash}M</span>
+                ${!isMe ? `<button type="button" data-act-as="${p.id}" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500/40 text-[11px] font-semibold text-slate-300 hover:text-amber-300 transition">Act As</button>` : ''}
+              </div>
             </div>
             <div class="flex flex-wrap gap-1.5">${invHtml}</div>
           </div>
@@ -2075,6 +2258,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                 <span>${timeStr}</span>
+                ${tx.submittedBy && tx.submittedBy !== tx.actorId ? `<span class="text-amber-300/90">by ${state.players[tx.submittedBy]?.name || 'Peer'}</span>` : ''}
                 <span class="text-emerald-400/90 flex items-center gap-0.5">✓ Signed (${tx.actorFingerprint || 'ECDSA'})</span>
               </div>
             </div>
@@ -2250,7 +2434,7 @@
           state.arbShowAsset = true;
           state.txSelections.arbComm = comm;
           state.pickerQueries.arbComm = '';
-          document.getElementById('arb-actor').value = state.myId;
+          document.getElementById('arb-actor').value = getActiveActorId();
           document.getElementById('arb-asset-verb').value = 'gives';
           document.getElementById('arb-qty').value = 1;
           document.getElementById('arb-target').value = 'BANK';
@@ -2436,6 +2620,10 @@
       });
 
       document.getElementById('arb-actor').addEventListener('change', () => renderTxModal());
+      document.getElementById('arb-amount-verb').addEventListener('change', updateNegativeBalanceWarnings);
+      document.getElementById('arb-amount').addEventListener('input', updateNegativeBalanceWarnings);
+      document.getElementById('build-amount').addEventListener('input', updateNegativeBalanceWarnings);
+      document.getElementById('rent-amount').addEventListener('input', updateNegativeBalanceWarnings);
       document.getElementById('arb-asset-verb').addEventListener('change', () => renderTxModal());
       document.getElementById('arb-qty-minus').addEventListener('click', () => {
         const el = document.getElementById('arb-qty');
@@ -2478,7 +2666,7 @@
         }
         state.txSelections.pickupComm = '';
         state.txSelections.pickupCity = '';
-        submitTransaction({ kind: 'pickup', commodity: comm, city, qty });
+        submitTransaction({ kind: 'pickup', actorId: getActiveActorId(), commodity: comm, city, qty });
       });
 
       // Submit Drop Off
@@ -2490,14 +2678,14 @@
         const qty = Number(qtyEl.value);
         if (!comm) { flashInvalid(document.getElementById('do-comm-picker')); showToast('Select a held commodity', 'error'); return; }
         if (!city) { flashInvalid(document.getElementById('do-city-picker')); showToast('Select a delivery city', 'error'); return; }
-        const held = state.players[state.myId]?.inventory?.[comm] || 0;
+        const held = state.players[getActiveActorId()]?.inventory?.[comm] || 0;
         if (!Number.isInteger(qty) || qty < 1 || qty > held) { flashInvalid(qtyEl); showToast(`Quantity must be 1–${held}`, 'error'); return; }
         if (payoutEl.value.trim() === '' || Number(payoutEl.value) < 0) { flashInvalid(payoutEl); showToast('Enter a valid payout amount', 'error'); return; }
         const payout = Number(payoutEl.value);
         state.txSelections.dropoffComm = '';
         state.txSelections.dropoffCity = '';
         payoutEl.value = '';
-        submitTransaction({ kind: 'dropoff', commodity: comm, city, qty, amount: payout });
+        submitTransaction({ kind: 'dropoff', actorId: getActiveActorId(), commodity: comm, city, qty, amount: payout });
       });
 
       // Submit Pay to Build
@@ -2513,7 +2701,7 @@
         amtEl.value = '';
         submitTransaction({
           kind: 'arbitrary',
-          actorId: state.myId,
+          actorId: getActiveActorId(),
           hasAmount: true,
           amount,
           amountVerb: 'gives',
@@ -2544,7 +2732,7 @@
         amtEl.value = '';
         submitTransaction({
           kind: 'arbitrary',
-          actorId: state.myId,
+          actorId: getActiveActorId(),
           hasAmount: true,
           amount,
           amountVerb: 'gives',
@@ -3032,6 +3220,171 @@
         if (mapZoomBehavior && window.d3) {
           d3.select('#map-svg').transition().duration(250).call(mapZoomBehavior.transform, d3.zoomIdentity);
         }
+      });
+      // Acting As Switcher
+      document.getElementById('select-acting-as').addEventListener('change', (e) => {
+        state.actingAsId = e.target.value;
+        renderAll();
+      });
+      document.getElementById('btn-reset-acting-as').addEventListener('click', () => {
+        state.actingAsId = state.myId;
+        renderAll();
+      });
+      document.getElementById('players-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-act-as]');
+        if (!btn) return;
+        state.actingAsId = btn.getAttribute('data-act-as');
+        renderAll();
+        showToast(`Now acting as ${state.players[state.actingAsId]?.name}`, 'info');
+      });
+
+      // Manage Game Modal (Add/Remove Seats + Save/Load JSON)
+      function renderManageModal() {
+        const list = document.getElementById('manage-seats-list');
+        if (!list) return;
+        list.innerHTML = Object.values(state.players).map(p => `
+          <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs sm:text-sm">
+            <span class="font-semibold text-white">${p.name} ${p.id === state.myId ? '<span class="text-amber-300">(me)</span>' : ''}</span>
+            <span class="font-mono text-emerald-400">$${p.cash}M</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('btn-manage-game').addEventListener('click', () => {
+        renderManageModal();
+        document.getElementById('manage-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-manage').addEventListener('click', () => {
+        document.getElementById('manage-modal').classList.add('hidden');
+      });
+      document.getElementById('manage-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'manage-modal') document.getElementById('manage-modal').classList.add('hidden');
+      });
+
+      document.getElementById('btn-add-seat').addEventListener('click', () => {
+        const inp = document.getElementById('input-add-seat-name');
+        const name = inp.value.trim();
+        if (!name) return;
+        addPrepopulatedSeats(name, state.startCash);
+        inp.value = '';
+        saveSessionCache();
+        if (state.mode === 'p2p') {
+          broadcastP2P('sync', {
+            startCash: state.startCash,
+            verifyMode: state.verifyMode,
+            players: state.players,
+            bankStock: state.bankStock,
+            ledger: state.ledger,
+            pending: state.pending
+          });
+        }
+        renderManageModal();
+        renderAll();
+        showToast(`Added player ${name}`, 'success');
+      });
+
+      document.getElementById('btn-export-game').addEventListener('click', () => {
+        const data = {
+          roomCode: state.roomCode,
+          startCash: state.startCash,
+          verifyMode: state.verifyMode,
+          players: state.players,
+          bankStock: state.bankStock,
+          ledger: state.ledger,
+          pending: state.pending,
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `empire-bank-${state.roomCode || 'game'}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Game saved to JSON file', 'success');
+      });
+
+      document.getElementById('input-import-game').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!data.players || !data.bankStock) throw new Error('Invalid game file');
+            state.startCash = data.startCash ?? state.startCash;
+            state.verifyMode = data.verifyMode ?? state.verifyMode;
+            state.players = data.players;
+            state.bankStock = data.bankStock;
+            state.ledger = data.ledger || [];
+            state.pending = data.pending || [];
+            ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+            saveSessionCache();
+            if (state.mode === 'p2p') {
+              broadcastP2P('sync', {
+                startCash: state.startCash,
+                verifyMode: state.verifyMode,
+                players: state.players,
+                bankStock: state.bankStock,
+                ledger: state.ledger,
+                pending: state.pending
+              });
+            }
+            renderManageModal();
+            renderAll();
+            document.getElementById('manage-modal').classList.add('hidden');
+            showToast('Loaded game state from file!', 'success');
+          } catch (err) {
+            showToast('Invalid Empire Bank JSON file', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Claim-a-Seat Modal on Join
+      function openClaimSeatModal(seats) {
+        const list = document.getElementById('claim-seats-list');
+        list.innerHTML = seats.map(p => `
+          <button type="button" data-claim-seat="${p.id}" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 hover:border-amber-500/60 flex items-center justify-between text-sm transition">
+            <span class="font-bold text-white">${p.name}</span>
+            <span class="font-mono text-emerald-400">$${p.cash}M</span>
+          </button>
+        `).join('');
+        document.getElementById('btn-claim-new').textContent = `Join as New Player (${state.myName})`;
+        document.getElementById('claim-modal').classList.remove('hidden');
+      }
+
+      document.getElementById('claim-seats-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-claim-seat]');
+        if (!btn) return;
+        const seatId = btn.getAttribute('data-claim-seat');
+        const seat = state.players[seatId];
+        if (!seat) return;
+        state.myId = seat.id;
+        state.actingAsId = seat.id;
+        state.myName = seat.name;
+        seat.pubJwk = state.myPubJwk;
+        seat.fingerprint = state.myFingerprint;
+        try {
+          window.location.hash = `room=${state.roomCode}&name=${encodeURIComponent(state.myName)}`;
+          localStorage.setItem('eb_player_name', state.myName);
+        } catch (err) {}
+        saveSessionCache();
+        broadcastP2P('hello', { id: state.myId, name: state.myName, pubJwk: state.myPubJwk, fingerprint: state.myFingerprint });
+        document.getElementById('claim-modal').classList.add('hidden');
+        renderAll();
+        showToast(`Claimed seat: ${state.myName}`, 'success');
+      });
+
+      document.getElementById('btn-claim-new').addEventListener('click', () => {
+        ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+        saveSessionCache();
+        broadcastP2P('hello', { id: state.myId, name: state.myName, pubJwk: state.myPubJwk, fingerprint: state.myFingerprint });
+        document.getElementById('claim-modal').classList.add('hidden');
+        renderAll();
       });
     });
   </script>
