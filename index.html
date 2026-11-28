@@ -380,7 +380,7 @@
             <div class="text-sm font-semibold text-sky-300" id="rent-actor-label"></div>
             <div class="flex items-center gap-2">
               <span class="text-sm text-slate-300 font-medium">gives $</span>
-              <input id="rent-amount" type="number" min="0" max="500" value="" placeholder="0" class="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-base focus:outline-none focus:border-sky-500" />
+              <input id="rent-amount" type="number" min="0" max="500" value="4" placeholder="4" class="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-base focus:outline-none focus:border-sky-500" />
               <span class="text-sm text-slate-300 font-medium">M</span>
             </div>
             <div class="flex items-center gap-2">
@@ -2437,7 +2437,7 @@
         openTxModal('build');
       });
       document.getElementById('btn-open-rent').addEventListener('click', () => {
-        document.getElementById('rent-amount').value = '';
+        document.getElementById('rent-amount').value = '4';
         openTxModal('rent');
       });
       document.getElementById('btn-open-manual').addEventListener('click', () => {
@@ -2709,7 +2709,7 @@
         }
         const amount = Number(amtEl.value);
         const reason = document.getElementById('rent-reason').value.trim() || 'Trackage rent';
-        amtEl.value = '';
+        amtEl.value = '4';
         submitTransaction({
           kind: 'arbitrary',
           actorId: getActiveActorId(),
