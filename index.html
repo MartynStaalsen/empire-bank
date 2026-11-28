@@ -1078,21 +1078,41 @@
       } catch (e) {}
 
       try {
+        let turnConfig;
+        try {
+          if (window.crypto?.subtle) {
+            const expiry = Math.floor(Date.now() / 1000) + 86400;
+            const username = String(expiry);
+            const enc = new TextEncoder();
+            const hmacKey = await crypto.subtle.importKey(
+              'raw',
+              enc.encode('openrelayprojectsecret'),
+              { name: 'HMAC', hash: 'SHA-1' },
+              false,
+              ['sign']
+            );
+            const sig = await crypto.subtle.sign('HMAC', hmacKey, enc.encode(username));
+            const credential = btoa(String.fromCharCode(...new Uint8Array(sig)));
+            turnConfig = [{
+              urls: [
+                'turn:staticauth.openrelay.metered.ca:80',
+                'turn:staticauth.openrelay.metered.ca:80?transport=tcp',
+                'turn:staticauth.openrelay.metered.ca:443',
+                'turns:staticauth.openrelay.metered.ca:443?transport=tcp'
+              ],
+              username,
+              credential
+            }];
+          }
+        } catch (e) {
+          logDebug('WARN', 'TURN HMAC generation failed, using STUN only', e);
+        }
+
         const mod = await loadTrysteroDefault();
         trysteroRoom = mod.joinRoom({
           appId: 'empire-bank-p2p-v2',
-          turnConfig: [
-            {
-              urls: [
-                'turn:openrelay.metered.ca:80',
-                'turn:openrelay.metered.ca:80?transport=tcp',
-                'turn:openrelay.metered.ca:443',
-                'turns:openrelay.metered.ca:443?transport=tcp'
-              ],
-              username: 'openrelayproject',
-              credential: 'openrelayproject'
-            }
-          ]
+          trickleIce: true,
+          ...(turnConfig ? { turnConfig } : {})
         }, state.roomCode);
 
         if (typeof trysteroRoom.onError === 'function') {
