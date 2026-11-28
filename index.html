@@ -72,16 +72,24 @@
           <button id="setup-tab-join" type="button" class="flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition">Join Game</button>
         </div>
 
+        <!-- Top Join Button (visible above keyboard when joining) -->
+        <div id="setup-join-top" class="hidden space-y-2">
+          <button id="btn-join-p2p" type="button" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            Join Room <span id="join-btn-code-badge" class="font-mono"></span>
+          </button>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <!-- Player Identity -->
           <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">1. Your Identity</span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Your Identity</span>
               <span id="key-fingerprint" class="text-[11px] font-mono text-slate-400" title="ECDSA P-256 Public Key Fingerprint">Key: generating...</span>
             </div>
             <div>
               <label for="input-player-name" class="block text-xs text-slate-300 mb-1">Player Name</label>
-              <input id="input-player-name" type="text" maxlength="24" placeholder="e.g. Martyn" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+              <input id="input-player-name" type="text" maxlength="24" placeholder="e.g. Martyn" class="w-full min-h-[42px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
             </div>
             <div id="setup-verify-wrap">
               <label for="select-verify-mode" class="block text-xs text-slate-300 mb-1">Ledger Verification</label>
@@ -90,13 +98,12 @@
                 <option value="cosign">Require Peer Co-Sign (Verify Legality)</option>
               </select>
             </div>
-
           </div>
 
           <!-- Host Card -->
           <div id="setup-card-host" class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
             <div class="space-y-2.5">
-              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400 block">2. Host New Game</span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400 block">Host New Game</span>
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label for="input-host-code" class="block text-xs text-slate-300 mb-1">Room Code</label>
@@ -120,19 +127,15 @@
             </div>
           </div>
 
-          <!-- Join Card -->
-          <div id="setup-card-join" class="hidden bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
-            <div class="space-y-2.5">
-              <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 block">2. Join Existing Game</span>
-              <div>
-                <label for="input-join-code" class="block text-xs text-slate-300 mb-1">Enter Room Code</label>
-                <input id="input-join-code" type="text" maxlength="12" placeholder="e.g. W8BCNW" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:outline-none focus:border-sky-500" />
-              </div>
+          <!-- Join Code Card (collapsed automatically when joined from QR link) -->
+          <div id="setup-card-join" class="hidden bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Room Code</span>
+              <button id="btn-toggle-join-code" type="button" class="hidden text-xs text-sky-400 hover:text-sky-300 underline">Edit</button>
             </div>
-            <button id="btn-join-p2p" type="button" class="w-full min-h-[42px] px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
-              <i data-lucide="log-in" class="w-4 h-4"></i>
-              Join P2P Room
-            </button>
+            <div id="join-code-input-wrap">
+              <input id="input-join-code" type="text" maxlength="12" placeholder="e.g. W8BCNW" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:outline-none focus:border-sky-500" />
+            </div>
           </div>
         </div>
       </div>
@@ -154,15 +157,29 @@
 
         <div id="my-inventory-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
 
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button id="btn-open-pickup" type="button" class="flex-1 min-w-[160px] min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+        <div class="pt-1 space-y-2.5">
+          <button id="btn-open-pickup" type="button" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
             <i data-lucide="package-plus" class="w-4 h-4"></i>
             Pick Up Load
           </button>
-          <button id="btn-open-arbitrary" type="button" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold flex items-center justify-center gap-2 transition">
-            <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
-            Pay / Get $M
-          </button>
+
+          <div class="border-t border-slate-800 pt-2.5 space-y-1.5">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pay</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button id="btn-open-build" type="button" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="hammer" class="w-4 h-4"></i>
+                Build
+              </button>
+              <button id="btn-open-rent" type="button" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                Rent
+              </button>
+              <button id="btn-open-manual" type="button" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                Manual
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -244,13 +261,15 @@
     <div class="bg-slate-900 w-full h-full flex flex-col overflow-hidden max-w-3xl mx-auto sm:border-x sm:border-slate-800">
       <!-- Modal Header -->
       <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
-        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-          <button id="tab-pickup" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">Pick Up</button>
-          <button id="tab-dropoff" type="button" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Drop Off</button>
-          <button id="tab-arbitrary" type="button" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Arbitrary</button>
-        </div>
-        <button id="btn-close-modal" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <select id="tx-mode-select" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:outline-none focus:border-amber-500">
+          <option value="pickup">Pick Up</option>
+          <option value="dropoff">Drop Off</option>
+          <option value="build">Pay to Build</option>
+          <option value="rent">Pay Rent</option>
+          <option value="manual">Manual</option>
+        </select>
+        <button id="btn-close-modal" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
@@ -288,6 +307,9 @@
 
         <!-- MODE B: DROP OFF -->
         <div id="panel-dropoff" class="hidden space-y-3.5">
+          <!-- Current Holdings Summary -->
+          <div id="do-holdings-bar" class="bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 flex flex-wrap items-center gap-1.5"></div>
+
           <div class="grid grid-cols-2 gap-2.5">
             <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
               <span class="text-xs text-slate-300 font-medium">Qty</span>
@@ -321,8 +343,46 @@
           </button>
         </div>
 
-        <!-- MODE C: ARBITRARY (BLOCKY TABULAR SENTENCE) -->
-        <div id="panel-arbitrary" class="hidden space-y-2.5">
+        <!-- MODE C: PAY TO BUILD -->
+        <div id="panel-build" class="hidden space-y-3.5">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
+            <div class="text-sm font-semibold text-amber-300" id="build-actor-label"></div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-slate-300 font-medium">gives $</span>
+              <input id="build-amount" type="number" min="0" max="500" value="" placeholder="0" class="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-base focus:outline-none focus:border-amber-500" />
+              <span class="text-sm text-slate-300 font-medium">M to Bank</span>
+            </div>
+            <input id="build-reason" type="text" maxlength="60" value="Track / Train build" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+          <button id="btn-submit-build" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            Execute
+          </button>
+        </div>
+
+        <!-- MODE D: PAY RENT -->
+        <div id="panel-rent" class="hidden space-y-3.5">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
+            <div class="text-sm font-semibold text-sky-300" id="rent-actor-label"></div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-slate-300 font-medium">gives $</span>
+              <input id="rent-amount" type="number" min="0" max="500" value="" placeholder="0" class="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold text-base focus:outline-none focus:border-sky-500" />
+              <span class="text-sm text-slate-300 font-medium">M</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-slate-300 font-medium">to</span>
+              <select id="rent-target" class="flex-1 min-h-[42px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-sky-500"></select>
+            </div>
+            <input id="rent-reason" type="text" maxlength="60" value="Trackage rent" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-sky-500" />
+          </div>
+          <button id="btn-submit-rent" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            Execute
+          </button>
+        </div>
+
+        <!-- MODE E: MANUAL (BLOCKY TABULAR SENTENCE) -->
+        <div id="panel-manual" class="hidden space-y-2.5">
           <!-- Row 1: Source -->
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex items-center gap-2">
             <select id="arb-actor" class="w-full min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 text-sm font-bold focus:outline-none focus:border-amber-500"></select>
@@ -400,8 +460,8 @@
           <i data-lucide="scroll-text" class="w-4 h-4 text-amber-400"></i>
           Transaction Ledger
         </h2>
-        <button id="btn-close-ledger" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <button id="btn-close-ledger" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div id="ledger-list" class="p-4 overflow-y-auto scrollbar-thin space-y-2">
@@ -421,7 +481,7 @@
         <div class="flex items-center gap-1.5">
           <button id="btn-copy-logs" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition">Copy Logs</button>
           <button id="btn-clear-logs" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition">Clear</button>
-          <button id="btn-close-debug" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <button id="btn-close-debug" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -440,8 +500,8 @@
           <i data-lucide="qr-code" class="w-4 h-4 text-amber-400"></i>
           Join Room QR Code
         </h2>
-        <button id="btn-close-qr" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white">
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <button id="btn-close-qr" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div id="qr-code-box" class="bg-white p-4 rounded-xl inline-flex items-center justify-center mx-auto"></div>
@@ -460,7 +520,7 @@
         <i data-lucide="map" class="w-4 h-4 text-sky-400"></i>
         <h2 class="text-sm sm:text-base font-bold text-white">Board City Map</h2>
       </div>
-      <button id="btn-close-map" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white">
+      <button id="btn-close-map" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
@@ -1320,7 +1380,7 @@
       }
 
       listEl.innerHTML = entries.map(([comm, qty]) => {
-        const isOpen = state.expandedInvKey === comm;
+        const isOpen = (entries.length === 1) || (state.expandedInvKey === comm);
         return `
           <div class="bg-slate-950 border ${isOpen ? 'border-amber-500/60 ring-1 ring-amber-500/30' : 'border-slate-800'} rounded-xl overflow-hidden transition">
             <button type="button" data-inv-toggle="${comm}" class="w-full text-left px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-900/70 transition">
@@ -1355,23 +1415,18 @@
     function closeTxModal() {
       state.modalOpen = false;
       state.pendingDump = null;
+      state.lastDoAutoQtyComm = '';
       document.getElementById('tx-modal').classList.add('hidden');
     }
 
     function setTxTab(tab) {
-      state.txTab = tab;
-      ['pickup', 'dropoff', 'arbitrary'].forEach(t => {
-        const btn = document.getElementById(`tab-${t}`);
+      const normalized = tab === 'arbitrary' ? 'manual' : tab;
+      state.txTab = normalized;
+      const sel = document.getElementById('tx-mode-select');
+      if (sel) sel.value = normalized;
+      ['pickup', 'dropoff', 'build', 'rent', 'manual'].forEach(t => {
         const panel = document.getElementById(`panel-${t}`);
-        if (t === tab) {
-          btn.className = 'px-3 py-1.5 rounded-lg text-white transition ' + (
-            t === 'pickup' ? 'bg-emerald-600' : t === 'dropoff' ? 'bg-sky-600' : 'bg-amber-600'
-          );
-          panel.classList.remove('hidden');
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
-          panel.classList.add('hidden');
-        }
+        if (panel) panel.classList.toggle('hidden', t !== normalized);
       });
     }
 
@@ -1481,6 +1536,7 @@
         });
         commItems.sort((a, b) => a.score - b.score || a.comm.localeCompare(b.comm));
 
+        const showCommCards = Boolean(cq || lq || selCity);
         commSlotEl.innerHTML = `
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2 space-y-2">
             <div class="relative flex items-center">
@@ -1488,7 +1544,7 @@
               <input id="pu-comm-search" type="text" autocomplete="off" value="${state.puCommQuery || ''}" placeholder="Search commodities..." class="w-full min-h-[36px] pl-8 pr-8 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
               ${cq ? `<button type="button" data-pu-qclear="comm" class="absolute right-2 text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto scrollbar-thin pr-0.5">
+            ${showCommCards ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto scrollbar-thin pr-0.5">` : '<div class="hidden">'}
               ${commItems.length ? commItems.map(it => {
                 const info = COMMODITIES[it.comm];
                 const stock = state.bankStock[it.comm] ?? info.max;
@@ -1539,6 +1595,7 @@
         });
         cityItems.sort((a, b) => a.score - b.score || a.city.localeCompare(b.city));
 
+        const showCityCards = Boolean(lq || cq || selComm);
         citySlotEl.innerHTML = `
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2 space-y-2">
             <div class="relative flex items-center">
@@ -1546,7 +1603,7 @@
               <input id="pu-city-search" type="text" autocomplete="off" value="${state.puCityQuery || ''}" placeholder="Search cities..." class="w-full min-h-[36px] pl-8 pr-8 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
               ${lq ? `<button type="button" data-pu-qclear="city" class="absolute right-2 text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto scrollbar-thin pr-0.5">
+            ${showCityCards ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-32 overflow-y-auto scrollbar-thin pr-0.5">` : '<div class="hidden">'}
               ${cityItems.length ? cityItems.map(it => {
                 const pal = it.isDirect ? cityColorMap[it.city] : commColorMap[it.viaComm];
                 const cls = !it.isDirect && pal
@@ -1611,13 +1668,47 @@
         if ((Number(puQtyEl.value) || 0) < 1) puQtyEl.value = 1;
       }
 
+      // Render Drop Off current holdings pills
+      const doHoldingsEl = document.getElementById('do-holdings-bar');
+      if (doHoldingsEl) {
+        const heldEntries = Object.entries(myInv).filter(([, q]) => q > 0);
+        doHoldingsEl.innerHTML = heldEntries.length
+          ? `<span class="text-[11px] uppercase tracking-wider text-slate-500 mr-1">Holding:</span>` +
+            heldEntries.map(([c, q]) => {
+              const active = state.txSelections.dropoffComm === c;
+              return `<button type="button" data-do-quick-comm="${c}" class="px-2 py-0.5 rounded-md text-xs font-semibold border transition ${active ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-amber-200 hover:border-sky-500/50'}">${q}× ${c}</button>`;
+            }).join('')
+          : `<span class="text-xs text-slate-500 italic">No commodities currently held</span>`;
+      }
+
       const doMax = state.txSelections.dropoffComm ? Math.max(1, myInv[state.txSelections.dropoffComm] || 1) : 5;
       const doQtyEl = document.getElementById('dropoff-qty');
       doQtyEl.max = doMax;
+      if (state.txSelections.dropoffComm && state.lastDoAutoQtyComm !== state.txSelections.dropoffComm) {
+        doQtyEl.value = doMax;
+        state.lastDoAutoQtyComm = state.txSelections.dropoffComm;
+      } else if (!state.txSelections.dropoffComm) {
+        state.lastDoAutoQtyComm = '';
+      }
       if ((Number(doQtyEl.value) || 1) > doMax) doQtyEl.value = doMax;
       if ((Number(doQtyEl.value) || 0) < 1) doQtyEl.value = 1;
 
-      // 3. Arbitrary actor, target, payload rows & typable commodity picker
+      // 3. Build & Rent panels
+      const buildActorLbl = document.getElementById('build-actor-label');
+      if (buildActorLbl) buildActorLbl.textContent = `${state.myName} (me)`;
+      const rentActorLbl = document.getElementById('rent-actor-label');
+      if (rentActorLbl) rentActorLbl.textContent = `${state.myName} (me)`;
+      const rentTarget = document.getElementById('rent-target');
+      if (rentTarget) {
+        const prevRent = rentTarget.value;
+        const peers = Object.values(state.players).filter(p => p.id !== state.myId);
+        rentTarget.innerHTML = peers.length
+          ? peers.map(p => `<option value="${p.id}">${p.name}</option>`).join('')
+          : `<option value="">No other players yet</option>`;
+        if ([...rentTarget.options].some(o => o.value === prevRent)) rentTarget.value = prevRent;
+      }
+
+      // 4. Manual (Arbitrary) actor, target, payload rows & typable commodity picker
       const arbActor = document.getElementById('arb-actor');
       const prevActor = arbActor.value || state.myId;
       const allPlayers = Object.values(state.players);
@@ -2039,11 +2130,32 @@
         if (rawLast) lastSession = JSON.parse(rawLast);
       } catch (e) {}
 
-      function setSetupMode(mode) {
+      function setSetupMode(mode, fromQr = false) {
         const isHost = mode === 'host';
         document.getElementById('setup-card-host').classList.toggle('hidden', !isHost);
-        document.getElementById('setup-card-join').classList.toggle('hidden', isHost);
+        document.getElementById('setup-join-top').classList.toggle('hidden', isHost);
         document.getElementById('setup-verify-wrap').classList.toggle('hidden', !isHost);
+
+        const joinCard = document.getElementById('setup-card-join');
+        const joinWrap = document.getElementById('join-code-input-wrap');
+        const toggleCodeBtn = document.getElementById('btn-toggle-join-code');
+        const codeBadge = document.getElementById('join-btn-code-badge');
+        const codeVal = document.getElementById('input-join-code').value.trim().toUpperCase();
+        codeBadge.textContent = codeVal ? `(${codeVal})` : '';
+
+        if (isHost) {
+          joinCard.classList.add('hidden');
+        } else if (fromQr && codeVal) {
+          // Collapse code entry field when joining from QR link
+          joinCard.classList.add('hidden');
+          joinWrap.classList.add('hidden');
+          toggleCodeBtn.classList.remove('hidden');
+        } else {
+          joinCard.classList.remove('hidden');
+          joinWrap.classList.remove('hidden');
+          toggleCodeBtn.classList.add('hidden');
+        }
+
         document.getElementById('setup-tab-host').className = isHost
           ? 'flex-1 py-2 rounded-lg bg-emerald-600 text-white transition'
           : 'flex-1 py-2 rounded-lg text-slate-400 hover:text-white transition';
@@ -2054,14 +2166,22 @@
 
       document.getElementById('setup-tab-host').addEventListener('click', () => setSetupMode('host'));
       document.getElementById('setup-tab-join').addEventListener('click', () => setSetupMode('join'));
+      document.getElementById('input-join-code').addEventListener('input', (e) => {
+        const v = e.target.value.trim().toUpperCase();
+        document.getElementById('join-btn-code-badge').textContent = v ? `(${v})` : '';
+      });
+      document.getElementById('btn-toggle-join-code').addEventListener('click', () => {
+        document.getElementById('setup-card-join').classList.remove('hidden');
+        document.getElementById('join-code-input-wrap').classList.remove('hidden');
+      });
 
       if (hashRoom && hashName) {
         const code = hashRoom.toUpperCase();
         const cached = loadSessionCache(code);
         connectP2PRoom(code, Boolean(cached?.isHost), { restoreFromCache: true });
       } else if (hashRoom && !hashName) {
-        // Scanned QR code / shared link: switch to Join mode, hide Host, pre-fill code, and focus Player Name
-        setSetupMode('join');
+        // Scanned QR code / shared link: switch to Join mode, collapse code entry, put Join button above name
+        setSetupMode('join', true);
         const nameInp = document.getElementById('input-player-name');
         nameInp.classList.add('ring-2', 'ring-amber-400', 'border-amber-400');
         nameInp.focus();
@@ -2135,7 +2255,7 @@
           document.getElementById('arb-qty').value = 1;
           document.getElementById('arb-target').value = 'BANK';
           document.getElementById('arb-reason').value = 'Dump cargo';
-          openTxModal('arbitrary');
+          openTxModal('manual');
         }
       });
 
@@ -2148,13 +2268,21 @@
         openTxModal('pickup');
       });
 
-      document.getElementById('btn-open-arbitrary').addEventListener('click', () => {
+      document.getElementById('btn-open-build').addEventListener('click', () => {
+        document.getElementById('build-amount').value = '';
+        openTxModal('build');
+      });
+      document.getElementById('btn-open-rent').addEventListener('click', () => {
+        document.getElementById('rent-amount').value = '';
+        openTxModal('rent');
+      });
+      document.getElementById('btn-open-manual').addEventListener('click', () => {
         state.arbShowAmount = true;
         state.arbShowAsset = false;
         state.txSelections.arbComm = '';
         document.getElementById('arb-amount').value = '';
         document.getElementById('arb-reason').value = '';
-        openTxModal('arbitrary');
+        openTxModal('manual');
       });
 
       // Modal Close & Tabs
@@ -2162,9 +2290,10 @@
       document.getElementById('tx-modal').addEventListener('click', (e) => {
         if (e.target.id === 'tx-modal') closeTxModal();
       });
-      document.getElementById('tab-pickup').addEventListener('click', () => { setTxTab('pickup'); renderTxModal(); });
-      document.getElementById('tab-dropoff').addEventListener('click', () => { setTxTab('dropoff'); renderTxModal(); });
-      document.getElementById('tab-arbitrary').addEventListener('click', () => { setTxTab('arbitrary'); renderTxModal(); });
+      document.getElementById('tx-mode-select').addEventListener('change', (e) => {
+        setTxTab(e.target.value);
+        renderTxModal();
+      });
 
       // Typable Picker Delegation inside Modal
       const txModalEl = document.getElementById('tx-modal');
@@ -2223,6 +2352,13 @@
           const which = puClr.getAttribute('data-pu-clear');
           if (which === 'comm') state.txSelections.pickupComm = '';
           else state.txSelections.pickupCity = '';
+          renderTxModal();
+          return;
+        }
+        const doQuick = e.target.closest('[data-do-quick-comm]');
+        if (doQuick) {
+          state.txSelections.dropoffComm = doQuick.getAttribute('data-do-quick-comm');
+          state.lastDoAutoQtyComm = '';
           renderTxModal();
           return;
         }
@@ -2364,7 +2500,63 @@
         submitTransaction({ kind: 'dropoff', commodity: comm, city, qty, amount: payout });
       });
 
-      // Submit Arbitrary
+      // Submit Pay to Build
+      document.getElementById('btn-submit-build').addEventListener('click', () => {
+        const amtEl = document.getElementById('build-amount');
+        if (amtEl.value.trim() === '' || Number(amtEl.value) <= 0) {
+          flashInvalid(amtEl);
+          showToast('Enter a valid build cost', 'error');
+          return;
+        }
+        const amount = Number(amtEl.value);
+        const reason = document.getElementById('build-reason').value.trim() || 'Track / Train build';
+        amtEl.value = '';
+        submitTransaction({
+          kind: 'arbitrary',
+          actorId: state.myId,
+          hasAmount: true,
+          amount,
+          amountVerb: 'gives',
+          commodity: '',
+          qty: 0,
+          assetVerb: 'gives',
+          targetId: 'BANK',
+          reason
+        });
+      });
+
+      // Submit Pay Rent
+      document.getElementById('btn-submit-rent').addEventListener('click', () => {
+        const amtEl = document.getElementById('rent-amount');
+        const targetEl = document.getElementById('rent-target');
+        if (amtEl.value.trim() === '' || Number(amtEl.value) <= 0) {
+          flashInvalid(amtEl);
+          showToast('Enter a valid rent amount', 'error');
+          return;
+        }
+        if (!targetEl.value) {
+          flashInvalid(targetEl);
+          showToast('Select a player to pay rent to', 'error');
+          return;
+        }
+        const amount = Number(amtEl.value);
+        const reason = document.getElementById('rent-reason').value.trim() || 'Trackage rent';
+        amtEl.value = '';
+        submitTransaction({
+          kind: 'arbitrary',
+          actorId: state.myId,
+          hasAmount: true,
+          amount,
+          amountVerb: 'gives',
+          commodity: '',
+          qty: 0,
+          assetVerb: 'gives',
+          targetId: targetEl.value,
+          reason
+        });
+      });
+
+      // Submit Manual (Arbitrary)
       document.getElementById('btn-submit-arbitrary').addEventListener('click', () => {
         const actorId = document.getElementById('arb-actor').value || state.myId;
         const targetId = document.getElementById('arb-target').value;
@@ -2484,7 +2676,7 @@
         if (!tx) return;
 
         document.getElementById('ledger-modal').classList.add('hidden');
-        openTxModal('arbitrary');
+        openTxModal('manual');
 
         const arbActor = document.getElementById('arb-actor');
         if ([...arbActor.options].some(o => o.value === tx.actorId)) {
