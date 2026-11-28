@@ -303,16 +303,16 @@
             </div>
           </div>
 
-          <!-- Commodity Payload Section -->
-          <div class="space-y-1.5">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Commodity</label>
-            <div id="pu-slot-comm"></div>
-          </div>
-
           <!-- City Payload Section -->
           <div class="space-y-1.5">
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">At City</label>
             <div id="pu-slot-city"></div>
+          </div>
+
+          <!-- Commodity Payload Section -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Commodity</label>
+            <div id="pu-slot-comm"></div>
           </div>
 
           <button id="btn-submit-pickup" type="button" class="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
@@ -611,10 +611,15 @@
   <!-- CLAIM SEAT MODAL (ON JOIN) -->
   <div id="claim-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3">
-      <h2 class="text-base font-bold text-white flex items-center gap-2">
-        <i data-lucide="user-check" class="w-4 h-4 text-amber-400"></i>
-        Pick Your Seat
-      </h2>
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="user-check" class="w-4 h-4 text-amber-400"></i>
+          Pick Your Seat
+        </h2>
+        <button id="btn-close-claim" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
       <p class="text-xs text-slate-400">Select an existing player seat or join as a new player.</p>
       <div id="claim-seats-list" class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin"></div>
       <button id="btn-claim-new" type="button" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold"></button>
@@ -1327,11 +1332,12 @@
               });
               const existingMatch = Object.values(state.players).find(p => p.id === state.myId || p.name.toLowerCase() === state.myName.toLowerCase());
               const seats = Object.values(state.players).filter(p => p.fingerprint === 'SEAT');
-              if (!state.isHost && !state.seatClaimPrompted && seats.length > 0 && (!existingMatch || existingMatch.fingerprint === 'SEAT')) {
+              if (!opts.restoreFromCache && !state.isHost && !state.seatClaimPrompted && seats.length > 0 && (!existingMatch || existingMatch.fingerprint === 'SEAT')) {
                 state.seatClaimPrompted = true;
                 openClaimSeatModal(seats);
               } else {
                 ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+                document.getElementById('claim-modal').classList.add('hidden');
               }
               saveSessionCache();
               updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} players)`);
@@ -3377,6 +3383,19 @@
         document.getElementById('claim-modal').classList.add('hidden');
         renderAll();
         showToast(`Claimed seat: ${state.myName}`, 'success');
+      });
+
+      document.getElementById('btn-close-claim').addEventListener('click', () => {
+        ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+        document.getElementById('claim-modal').classList.add('hidden');
+        renderAll();
+      });
+      document.getElementById('claim-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'claim-modal') {
+          ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+          document.getElementById('claim-modal').classList.add('hidden');
+          renderAll();
+        }
       });
 
       document.getElementById('btn-claim-new').addEventListener('click', () => {
