@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Empire Bank — P2P Game Ledger (v0.6)</title>
+  <title>Empire Bank — P2P Game Ledger (v0.7)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -145,7 +145,6 @@
       color: var(--muted);
     }
 
-    /* Native <details> Diagnostic Console Drawer (Works even without JS!) */
     details#diag-drawer {
       background: #090d16;
       border: 1px solid #64748b;
@@ -197,7 +196,6 @@
       vertical-align: middle;
     }
 
-    /* Setup Panel */
     #setup-summary {
       display: flex;
       justify-content: space-between;
@@ -229,7 +227,6 @@
       letter-spacing: 0.1em;
     }
 
-    /* Unified Search & Interactive Cards */
     .search-box {
       position: relative;
       display: flex;
@@ -311,7 +308,6 @@
       flex-wrap: wrap;
     }
 
-    /* Multi-Sentence IFTTT Transaction Builder */
     .mode-tabs {
       display: flex;
       gap: 0.35rem;
@@ -355,7 +351,6 @@
     .qty-input { width: 4.1rem; text-align: center; font-weight: 700; }
     .cash-input { width: 5.2rem; text-align: right; font-weight: 700; }
 
-    /* Pending Approvals */
     .pending-item {
       border: 1px solid var(--amber);
       background: rgba(245, 158, 11, 0.08);
@@ -371,7 +366,6 @@
       margin-top: 0.3rem;
     }
 
-    /* Ledger Table */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -424,7 +418,7 @@
 <header>
   <h1>
     <span>🚂 Empire Bank</span>
-    <span class="version-ticker" id="app-version">v0.6</span>
+    <span class="version-ticker" id="app-version">v0.7</span>
   </h1>
   <div class="header-right">
     <span id="conn-status" class="badge">Not Joined</span>
@@ -541,7 +535,6 @@
       <button type="button" class="mode-tab" data-mode="ARBITRARY">⇄ Transfer / Pay</button>
     </div>
 
-    <!-- MODE A: PICK UP -->
     <div id="form-PICKUP" class="ifttt-sentence">
       <span class="ifttt-word">I PICK UP</span>
       <input id="pu-qty" class="qty-input" type="number" min="1" max="5" value="1" />
@@ -551,7 +544,6 @@
       <input id="pu-memo" type="text" placeholder="Optional note" style="flex:1; min-width:120px;" />
     </div>
 
-    <!-- MODE B: DROP OFF -->
     <div id="form-DROPOFF" class="ifttt-sentence" style="display:none;">
       <span class="ifttt-word">I DROP OFF</span>
       <input id="do-qty" class="qty-input" type="number" min="1" max="5" value="1" />
@@ -563,7 +555,6 @@
       <span class="ifttt-word">M</span>
     </div>
 
-    <!-- MODE C: ARBITRARY -->
     <div id="form-ARBITRARY" class="ifttt-sentence" style="display:none;">
       <span class="ifttt-word">I</span>
       <select id="arb-dir">
@@ -619,10 +610,11 @@
   </section>
 </main>
 
-<!-- EARLY CONSOLE MIRROR & GLOBAL ERROR HOOK (No raw newlines inside string literals!) -->
+<!-- EARLY CONSOLE MIRROR & GLOBAL ERROR HOOK -->
 <script>
   (function () {
-    var APP_VERSION = 'v0.6';
+    var APP_VERSION = 'v0.7';
+    var NL = String.fromCharCode(10);
     var logEntries = [];
     var maxLogs = 250;
 
@@ -648,4 +640,14 @@
       logEntries.push({ ts: ts, level: level, text: text });
       if (logEntries.length > maxLogs) logEntries.shift();
 
-      var logBox = document.getElementById('di
+      var logBox = document.getElementById('diag-log-box');
+      if (logBox) {
+        var div = document.createElement('div');
+        div.className = 'log-line log-' + level;
+        div.textContent = '[' + ts + '] [' + level.toUpperCase() + '] ' + text;
+        logBox.appendChild(div);
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      if (level === 'err') {
+        va
