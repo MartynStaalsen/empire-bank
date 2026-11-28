@@ -6,6 +6,9 @@
   <title>Empire Bank — P2P Board Game Ledger</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -44,6 +47,10 @@
 
       <div class="flex items-center gap-2">
         <span id="active-room-badge" class="hidden px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs font-mono text-amber-300"></span>
+        <button id="btn-show-qr" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-amber-300 flex items-center gap-1.5 transition" title="Show QR Code to join">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">QR</span>
+        </button>
         <button id="btn-copy-link" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
           <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Share</span>
@@ -128,8 +135,8 @@
       <!-- SECTION 1: YOUR INVENTORY & QUICK ACTIONS (TOP OF MAIN SCREEN) -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <i data-lucide="train-track" class="w-4 h-4 text-amber-400"></i>
+          <h2 class="text-2xl sm:text-[26px] font-bold text-white flex items-center gap-2.5">
+            <i data-lucide="train-track" class="w-6 h-6 text-amber-400"></i>
             My Stuff
           </h2>
           <span id="my-cash-pill" class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 font-mono font-bold text-sm text-emerald-400">$40M</span>
@@ -152,8 +159,8 @@
       <!-- SECTION 2: PENDING PEER VERIFICATIONS -->
       <section id="pending-section" class="hidden bg-amber-950/30 border border-amber-500/40 rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm sm:text-base font-bold text-amber-300 flex items-center gap-2">
-            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <h2 class="text-xl sm:text-2xl font-bold text-amber-300 flex items-center gap-2.5">
+            <i data-lucide="shield-alert" class="w-6 h-6"></i>
             Pending Peer Verification (<span id="pending-count">0</span>)
           </h2>
           <span class="text-xs text-amber-200/70">Verify against physical board &amp; co-sign</span>
@@ -164,13 +171,17 @@
       <!-- SECTION 3: COMMODITY & CITY EXPLORER (HIDDEN UNTIL SEARCH/FILTER) -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <i data-lucide="compass" class="w-4 h-4 text-sky-400"></i>
+          <h2 class="text-2xl sm:text-[26px] font-bold text-white flex items-center gap-2.5">
+            <i data-lucide="compass" class="w-6 h-6 text-sky-400"></i>
             Find
           </h2>
           <div class="flex items-center gap-1.5 text-xs">
             <button id="filter-commodities" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 font-medium transition">Commodities</button>
             <button id="filter-cities" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 font-medium transition">Cities</button>
+            <button id="btn-open-map" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/40 font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              Map
+            </button>
           </div>
         </div>
 
@@ -189,8 +200,8 @@
       <!-- SECTION 4: LEADERBOARD -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+          <h2 class="text-2xl sm:text-[26px] font-bold text-white flex items-center gap-2.5">
+            <i data-lucide="trophy" class="w-6 h-6 text-amber-400"></i>
             Leaderboard
           </h2>
           <span id="player-count-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">1 player</span>
@@ -218,9 +229,9 @@
     </div>
   </main>
 
-  <!-- TRANSACTION MODAL -->
-  <div id="tx-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+  <!-- TRANSACTION MODAL (FULL SCREEN) -->
+  <div id="tx-modal" class="hidden fixed inset-0 z-50 flex flex-col bg-slate-950">
+    <div class="bg-slate-900 w-full h-full flex flex-col overflow-hidden max-w-3xl mx-auto sm:border-x sm:border-slate-800">
       <!-- Modal Header -->
       <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
         <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
@@ -411,6 +422,61 @@
     </div>
   </div>
 
+  <!-- QR CODE MODAL -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="qr-code" class="w-4 h-4 text-amber-400"></i>
+          Join Room QR Code
+        </h2>
+        <button id="btn-close-qr" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="qr-code-box" class="bg-white p-4 rounded-xl inline-flex items-center justify-center mx-auto"></div>
+      <div class="space-y-1">
+        <div id="qr-room-label" class="font-mono font-bold text-xl tracking-widest text-amber-300"></div>
+        <p class="text-xs text-slate-400">Scan on another phone — it will pre-fill the room code and ask for their name.</p>
+      </div>
+      <button id="btn-qr-copy" type="button" class="w-full min-h-[42px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white">Copy Join Link</button>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE CITY MAP MODAL -->
+  <div id="map-modal" class="hidden fixed inset-0 z-50 flex flex-col bg-slate-950">
+    <div class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="map" class="w-4 h-4 text-sky-400"></i>
+        <h2 class="text-sm sm:text-base font-bold text-white">Board City Map</h2>
+      </div>
+      <button id="btn-close-map" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="map-canvas-wrap" class="relative flex-1 bg-slate-950 overflow-hidden">
+      <svg id="map-svg" class="w-full h-full block" style="touch-action: none;"></svg>
+      <div id="map-loading" class="absolute inset-0 flex items-center justify-center text-sm text-slate-400 pointer-events-none">Loading map...</div>
+      <button id="btn-map-reset" type="button" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 shadow-lg backdrop-blur">Reset Zoom</button>
+    </div>
+    <!-- Mini Explorer Footer -->
+    <div class="bg-slate-900 border-t border-slate-800 px-3 py-2.5 space-y-2">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1 flex items-center">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none"></i>
+          <input id="map-find-search" type="text" autocomplete="off" placeholder="Search city or commodity..." class="w-full min-h-[38px] pl-8 pr-8 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <button id="btn-clear-map-search" type="button" class="hidden absolute right-2 text-slate-400 hover:text-white p-1">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <button id="map-filter-commodities" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-medium">Comm</button>
+        <button id="map-filter-cities" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-medium">City</button>
+      </div>
+      <div id="map-indirect-bubbles" class="hidden flex flex-wrap items-center gap-1.5"></div>
+      <div id="map-city-info" class="text-xs text-slate-400 truncate">Pinch to zoom, drag to pan, or tap any city pin.</div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. EMPIRE BUILDER COMMODITIES & CITIES (FROM SCANNED CARD)
@@ -464,6 +530,60 @@
         CITY_COMMODITIES[city].push(comm);
       });
     });
+
+    const CITY_COORDS = {
+      "Atlanta": [33.75, -84.38],
+      "Billings": [45.78, -108.50],
+      "Birmingham": [33.50, -86.83],
+      "Boise": [43.60, -116.22],
+      "Boston": [42.35, -71.08],
+      "Buffalo": [42.92, -78.83],
+      "Calgary": [51.02, -114.02],
+      "Cheyenne": [41.15, -104.87],
+      "Chicago": [41.83, -87.62],
+      "Cincinnati": [39.13, -84.50],
+      "Dallas": [32.77, -96.77],
+      "Denver": [39.75, -105.00],
+      "Des Moines": [41.58, -93.62],
+      "Detroit": [42.33, -83.05],
+      "Duluth": [46.82, -92.08],
+      "Fargo": [46.87, -96.80],
+      "Houston": [29.75, -95.35],
+      "Jacksonville": [30.37, -81.67],
+      "Kansas City": [39.10, -94.58],
+      "Knoxville": [35.95, -83.93],
+      "Las Vegas": [36.17, -115.20],
+      "Los Angeles": [34.05, -118.25],
+      "Memphis": [35.15, -90.05],
+      "Miami": [25.77, -80.20],
+      "Minneapolis": [44.98, -93.23],
+      "Montreal": [45.50, -73.58],
+      "New Orleans": [29.95, -90.07],
+      "New York": [40.78, -73.97],
+      "Norfolk": [36.85, -76.29],
+      "Oklahoma City": [35.43, -97.47],
+      "Omaha": [41.25, -95.93],
+      "Philadelphia": [39.95, -75.17],
+      "Phoenix": [33.48, -112.07],
+      "Pittsburgh": [40.45, -79.95],
+      "Portland, Maine": [43.67, -70.25],
+      "Portland, Oregon": [45.52, -122.68],
+      "Raleigh": [35.77, -78.65],
+      "Regina": [50.45, -104.61],
+      "St. Louis": [38.58, -90.20],
+      "Salt Lake City": [40.77, -111.90],
+      "San Diego": [32.70, -117.17],
+      "San Francisco": [37.78, -122.43],
+      "Santa Fe": [35.68, -105.95],
+      "Savannah": [32.08, -81.08],
+      "Seattle": [47.62, -122.33],
+      "Sudbury": [46.49, -81.01],
+      "Tampa": [27.95, -82.45],
+      "Toronto": [43.67, -79.40],
+      "Vancouver": [49.22, -123.10],
+      "Washington, D.C.": [38.88, -77.03],
+      "Winnipeg": [49.90, -97.12]
+    };
 
     // =========================================================================
     // 2. APPLICATION STATE
@@ -1151,13 +1271,16 @@
         leaveBtn.classList.add('hidden');
       }
 
+      const qrBtn = document.getElementById('btn-show-qr');
       if (state.roomCode && state.mode === 'p2p') {
         badge.textContent = state.roomCode;
         badge.classList.remove('hidden');
         shareBtn.classList.remove('hidden');
+        qrBtn.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
         shareBtn.classList.add('hidden');
+        qrBtn.classList.add('hidden');
       }
     }
 
@@ -1545,12 +1668,12 @@
     }
 
     const INDIRECT_PALETTE = [
-      { dot: 'bg-cyan-400',   pill: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200',     border: 'border-cyan-400/80' },
-      { dot: 'bg-violet-400', pill: 'bg-violet-500/15 border-violet-500/40 text-violet-200', border: 'border-violet-400/80' },
-      { dot: 'bg-pink-400',   pill: 'bg-pink-500/15 border-pink-500/40 text-pink-200',     border: 'border-pink-400/80' },
-      { dot: 'bg-teal-400',   pill: 'bg-teal-500/15 border-teal-500/40 text-teal-200',     border: 'border-teal-400/80' },
-      { dot: 'bg-orange-400', pill: 'bg-orange-500/15 border-orange-500/40 text-orange-200', border: 'border-orange-400/80' },
-      { dot: 'bg-indigo-400', pill: 'bg-indigo-500/15 border-indigo-500/40 text-indigo-200', border: 'border-indigo-400/80' }
+      { hex: '#22d3ee', dot: 'bg-cyan-400',   pill: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200',     border: 'border-cyan-400/80' },
+      { hex: '#a78bfa', dot: 'bg-violet-400', pill: 'bg-violet-500/15 border-violet-500/40 text-violet-200', border: 'border-violet-400/80' },
+      { hex: '#f472b6', dot: 'bg-pink-400',   pill: 'bg-pink-500/15 border-pink-500/40 text-pink-200',     border: 'border-pink-400/80' },
+      { hex: '#2dd4bf', dot: 'bg-teal-400',   pill: 'bg-teal-500/15 border-teal-500/40 text-teal-200',     border: 'border-teal-400/80' },
+      { hex: '#fb923c', dot: 'bg-orange-400', pill: 'bg-orange-500/15 border-orange-500/40 text-orange-200', border: 'border-orange-400/80' },
+      { hex: '#818cf8', dot: 'bg-indigo-400', pill: 'bg-indigo-500/15 border-indigo-500/40 text-indigo-200', border: 'border-indigo-400/80' }
     ];
 
     function matchesWordStart(text, query) {
@@ -1898,10 +2021,16 @@
         if (rawLast) lastSession = JSON.parse(rawLast);
       } catch (e) {}
 
-      if (hashRoom) {
+      if (hashRoom && hashName) {
         const code = hashRoom.toUpperCase();
         const cached = loadSessionCache(code);
         connectP2PRoom(code, Boolean(cached?.isHost), { restoreFromCache: true });
+      } else if (hashRoom && !hashName) {
+        // Scanned QR code / shared link: pre-fill code and prompt for username on Setup screen
+        const nameInp = document.getElementById('input-player-name');
+        nameInp.classList.add('ring-2', 'ring-amber-400', 'border-amber-400');
+        nameInp.focus();
+        showToast(`Room ${hashRoom.toUpperCase()} ready — enter your name and tap Join`, 'info');
       } else if (lastSession && lastSession.roomCode) {
         if (lastSession.mode === 'solo') {
           startSoloGame({ restoreFromCache: true });
@@ -2125,7 +2254,7 @@
       });
       document.getElementById('dropoff-qty-plus').addEventListener('click', () => {
         const el = document.getElementById('dropoff-qty');
-        const max = Number(e.target.max) || 5;
+        const max = Number(el.max) || 5;
         el.value = Math.min(max, (Number(el.value) || 1) + 1);
       });
       document.getElementById('dropoff-qty').addEventListener('input', (e) => {
@@ -2416,6 +2545,265 @@
           document.execCommand('copy');
           ta.remove();
           showToast('Debug logs copied!', 'success');
+        }
+      });
+      // QR Code Modal Controls
+      function openQrModal() {
+        const url = `${window.location.origin}${window.location.pathname}#room=${state.roomCode}`;
+        const box = document.getElementById('qr-code-box');
+        document.getElementById('qr-room-label').textContent = state.roomCode;
+        if (window.qrcode) {
+          try {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(url);
+            qr.make();
+            box.innerHTML = qr.createSvgTag(6, 2);
+          } catch (e) {
+            box.innerHTML = `<div class="text-xs text-slate-700 p-4">QR unavailable</div>`;
+          }
+        }
+        document.getElementById('qr-modal').classList.remove('hidden');
+      }
+
+      document.getElementById('btn-show-qr').addEventListener('click', openQrModal);
+      document.getElementById('btn-close-qr').addEventListener('click', () => {
+        document.getElementById('qr-modal').classList.add('hidden');
+      });
+      document.getElementById('qr-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'qr-modal') document.getElementById('qr-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-qr-copy').addEventListener('click', () => {
+        document.getElementById('btn-copy-link').click();
+      });
+
+      // Interactive Board City Map Modal (D3 + TopoJSON + Pinch-Zoom/Pan)
+      let mapAtlasCache = null;
+      let mapZoomBehavior = null;
+
+      function getMapHighlights() {
+        const q = (state.searchQuery || '').trim().toLowerCase();
+        const highlights = {}; // city -> { color, via }
+        if (!q && !state.explorerFilter) return { active: false, highlights, colorMap: {} };
+
+        const colorMap = {};
+        let colorIdx = 0;
+
+        ALL_CITIES.forEach(city => {
+          const comms = CITY_COMMODITIES[city] || [];
+          if (!q) {
+            if (state.explorerFilter === 'cities' || (state.explorerFilter === 'commodities' && comms.length > 0)) {
+              highlights[city] = { color: '#f59e0b', via: null };
+            }
+          } else {
+            const direct = matchesWordStart(city, q);
+            const matchedComm = !direct ? comms.find(c => matchesWordStart(c, q)) : null;
+            if (direct) {
+              highlights[city] = { color: '#f59e0b', via: null };
+            } else if (matchedComm) {
+              if (!colorMap[matchedComm]) {
+                colorMap[matchedComm] = INDIRECT_PALETTE[colorIdx % INDIRECT_PALETTE.length];
+                colorIdx++;
+              }
+              highlights[city] = { color: colorMap[matchedComm].hex, via: matchedComm };
+            }
+          }
+        });
+        return { active: true, highlights, colorMap };
+      }
+
+      function syncMapFooterControls() {
+        const inp = document.getElementById('map-find-search');
+        const clr = document.getElementById('btn-clear-map-search');
+        if (inp) inp.value = state.searchQuery || '';
+        if (clr) clr.classList.toggle('hidden', !state.searchQuery);
+        ['commodities', 'cities'].forEach(k => {
+          const el = document.getElementById(`map-filter-${k}`);
+          if (el) {
+            el.className = k === state.explorerFilter
+              ? 'px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-medium'
+              : 'px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 text-xs font-medium';
+          }
+        });
+      }
+
+      async function renderCityMap() {
+        const svgEl = document.getElementById('map-svg');
+        const loadingEl = document.getElementById('map-loading');
+        const wrapEl = document.getElementById('map-canvas-wrap');
+        const w = wrapEl.clientWidth || 800;
+        const h = wrapEl.clientHeight || 520;
+
+        if (!window.d3 || !window.topojson) {
+          loadingEl.textContent = 'Map libraries failed to load.';
+          return;
+        }
+
+        if (!mapAtlasCache) {
+          loadingEl.classList.remove('hidden');
+          try {
+            const [worldRes, usRes] = await Promise.all([
+              fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json').then(r => r.json()),
+              fetch('https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json').then(r => r.json())
+            ]);
+            mapAtlasCache = { world: worldRes, us: usRes };
+          } catch (err) {
+            logDebug('ERROR', 'Failed to fetch map atlas', err);
+            loadingEl.textContent = 'Could not load map geometry (check connection).';
+            return;
+          }
+        }
+        loadingEl.classList.add('hidden');
+
+        const svg = d3.select(svgEl);
+        svg.selectAll('*').remove();
+        svg.attr('viewBox', `0 0 ${w} ${h}`);
+
+        const g = svg.append('g');
+        const projection = d3.geoConicEqualArea()
+          .parallels([29.5, 45.5])
+          .rotate([97, 0])
+          .center([0, 40])
+          .scale(Math.min(w, h) * 1.15)
+          .translate([w / 2, h / 2]);
+
+        const pathGen = d3.geoPath(projection);
+
+        // Draw North America countries (US 840, Canada 124, Mexico 484)
+        const countries = topojson.feature(mapAtlasCache.world, mapAtlasCache.world.objects.countries).features
+          .filter(f => ['840', '124', '484'].includes(String(f.id)));
+        g.selectAll('path.country')
+          .data(countries)
+          .enter()
+          .append('path')
+          .attr('class', 'country')
+          .attr('d', pathGen)
+          .attr('fill', '#1e293b')
+          .attr('stroke', '#334155')
+          .attr('stroke-width', 1);
+
+        // Draw US state borders
+        const statesMesh = topojson.mesh(mapAtlasCache.us, mapAtlasCache.us.objects.states, (a, b) => a !== b);
+        g.append('path')
+          .datum(statesMesh)
+          .attr('d', pathGen)
+          .attr('fill', 'none')
+          .attr('stroke', '#334155')
+          .attr('stroke-width', 0.5)
+          .attr('stroke-opacity', 0.7);
+
+        const { active, highlights, colorMap } = getMapHighlights();
+        renderIndirectBubbles('map-indirect-bubbles', colorMap);
+
+        const cityData = ALL_CITIES.map(name => {
+          const info = highlights[name];
+          if (active && !info) return null; // Stop rendering non-highlighted cities when search/filter is active
+          const coords = CITY_COORDS[name];
+          const pt = coords ? projection([coords[1], coords[0]]) : null;
+          return pt ? {
+            name,
+            x: pt[0],
+            y: pt[1],
+            hi: Boolean(info),
+            color: info ? info.color : '#64748b',
+            comms: CITY_COMMODITIES[name] || []
+          } : null;
+        }).filter(Boolean);
+
+        const nodes = g.selectAll('g.city-pin')
+          .data(cityData)
+          .enter()
+          .append('g')
+          .attr('class', 'city-pin cursor-pointer')
+          .attr('transform', d => `translate(${d.x}, ${d.y})`)
+          .on('click', (event, d) => {
+            document.getElementById('map-city-info').innerHTML = `
+              <strong class="text-white">${d.name}</strong> — <span class="${d.comms.length ? 'text-amber-300' : 'text-slate-500'}">${d.comms.length ? d.comms.join(', ') : 'Delivery-only city'}</span>
+            `;
+          });
+
+        nodes.append('circle')
+          .attr('r', d => d.hi ? 6.5 : 3.5)
+          .attr('fill', d => d.color)
+          .attr('stroke', d => d.hi ? '#ffffff' : '#0f172a')
+          .attr('stroke-width', d => d.hi ? 1.8 : 1);
+
+        nodes.append('text')
+          .attr('class', 'city-lbl')
+          .attr('y', d => d.hi ? -10 : -6)
+          .attr('text-anchor', 'middle')
+          .attr('fill', d => d.hi ? '#ffffff' : '#94a3b8')
+          .attr('font-size', d => d.hi ? '11px' : '8.5px')
+          .attr('font-weight', d => d.hi ? '700' : '500')
+          .attr('paint-order', 'stroke')
+          .attr('stroke', '#020617')
+          .attr('stroke-width', 2.5)
+          .text(d => d.name);
+
+        // Subtext showing commodities for highlighted cities
+        nodes.filter(d => d.hi && d.comms.length > 0)
+          .append('text')
+          .attr('class', 'city-sub')
+          .attr('y', 14)
+          .attr('text-anchor', 'middle')
+          .attr('fill', d => d.color)
+          .attr('font-size', '8.5px')
+          .attr('font-weight', '600')
+          .attr('paint-order', 'stroke')
+          .attr('stroke', '#020617')
+          .attr('stroke-width', 2)
+          .text(d => d.comms.join(', '));
+
+        mapZoomBehavior = d3.zoom()
+          .scaleExtent([1, 12])
+          .on('zoom', (event) => {
+            g.attr('transform', event.transform);
+            const k = event.transform.k;
+            nodes.selectAll('circle').attr('r', d => (d.hi ? 6.5 : 3.5) / Math.sqrt(k));
+            nodes.selectAll('text.city-lbl').attr('font-size', d => `${(d.hi ? 11 : 8.5) / Math.sqrt(k)}px`);
+            nodes.selectAll('text.city-sub').attr('font-size', `${8.5 / Math.sqrt(k)}px`);
+          });
+
+        svg.call(mapZoomBehavior);
+      }
+
+      document.getElementById('btn-open-map').addEventListener('click', () => {
+        document.getElementById('map-modal').classList.remove('hidden');
+        syncMapFooterControls();
+        renderCityMap();
+      });
+
+      const mapSearchInp = document.getElementById('map-find-search');
+      const mapClearBtn = document.getElementById('btn-clear-map-search');
+      mapSearchInp.addEventListener('input', () => {
+        state.searchQuery = mapSearchInp.value;
+        document.getElementById('explorer-search').value = state.searchQuery;
+        document.getElementById('btn-clear-search').classList.toggle('hidden', !state.searchQuery);
+        mapClearBtn.classList.toggle('hidden', !state.searchQuery);
+        renderExplorer();
+        renderCityMap();
+      });
+      mapClearBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        mapSearchInp.value = '';
+        document.getElementById('explorer-search').value = '';
+        document.getElementById('btn-clear-search').classList.add('hidden');
+        mapClearBtn.classList.add('hidden');
+        renderExplorer();
+        renderCityMap();
+      });
+      ['commodities', 'cities'].forEach(f => {
+        document.getElementById(`map-filter-${f}`).addEventListener('click', () => {
+          document.getElementById(`filter-${f}`).click();
+          syncMapFooterControls();
+          renderCityMap();
+        });
+      });
+      document.getElementById('btn-close-map').addEventListener('click', () => {
+        document.getElementById('map-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-map-reset').addEventListener('click', () => {
+        if (mapZoomBehavior && window.d3) {
+          d3.select('#map-svg').transition().duration(250).call(mapZoomBehavior.transform, d3.zoomIdentity);
         }
       });
     });
