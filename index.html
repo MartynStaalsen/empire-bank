@@ -2,652 +2,1444 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Empire Bank — P2P Game Ledger (v0.7)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Empire Bank — P2P Board Game Ledger</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-alt: #334155;
-      --border: #475569;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-dark: #0284c7;
-      --green: #22c55e;
-      --green-bg: rgba(34, 197, 94, 0.14);
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.14);
-    }
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.4;
-      padding-bottom: 4.5rem;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
     }
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0.7rem 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      gap: 0.5rem;
-    }
-    header h1 {
-      margin: 0;
-      font-size: 1.02rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-    }
-    .version-ticker {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 0.12rem 0.42rem;
-      border-radius: 5px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      letter-spacing: 0.04em;
-    }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      flex-shrink: 0;
-    }
-    .badge {
-      font-size: 0.75rem;
-      padding: 0.22rem 0.6rem;
-      border-radius: 999px;
-      background: var(--surface-alt);
-      color: var(--accent);
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-    .badge.online { color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
-    main {
-      max-width: 740px;
-      margin: 0 auto;
-      padding: 0.85rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.95rem;
-    }
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.7rem;
-      gap: 0.5rem;
-    }
-    .card-header h2 {
-      margin: 0;
-      font-size: 0.88rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
-    .row {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    input, select, button {
-      font-family: inherit;
-      font-size: 0.92rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      padding: 0.52rem 0.72rem;
-      background: var(--bg);
-      color: var(--text);
-    }
-    input:focus, select:focus {
-      outline: 2px solid var(--accent);
-      border-color: transparent;
-    }
-    button {
-      background: var(--accent-dark);
-      border: none;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.05s;
-    }
-    button:active { transform: scale(0.98); }
-    button.secondary { background: var(--surface-alt); border: 1px solid var(--border); }
-    button.approve { background: #15803d; }
-    button.reject { background: #b91c1c; }
-    button.sm { padding: 0.35rem 0.6rem; font-size: 0.8rem; }
-    button.xs { padding: 0.2rem 0.45rem; font-size: 0.72rem; }
-    button:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
-
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
-
-    details#diag-drawer {
-      background: #090d16;
-      border: 1px solid #64748b;
-      border-radius: 12px;
-      padding: 0.65rem 0.9rem;
-    }
-    details#diag-drawer > summary {
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--accent);
-      list-style: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      user-select: none;
-    }
-    details#diag-drawer > summary::-webkit-details-marker { display: none; }
-    .diag-body {
-      margin-top: 0.65rem;
-      border-top: 1px solid #1e293b;
-      padding-top: 0.65rem;
-    }
-    #diag-log-box {
-      background: #020617;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 0.6rem;
-      max-height: 240px;
-      overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .log-line { margin-bottom: 0.22rem; border-bottom: 1px solid rgba(51,65,85,0.35); padding-bottom: 0.18rem; }
-    .log-info { color: #cbd5e1; }
-    .log-net { color: #38bdf8; }
-    .log-warn { color: #fbbf24; }
-    .log-err { color: #f87171; font-weight: 600; }
-    .diag-dot {
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--red);
-      margin-left: 4px;
-      vertical-align: middle;
-    }
-
-    #setup-summary {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .setup-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 0.65rem;
-      margin-bottom: 0.75rem;
-    }
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-    }
-    .field-group label {
-      font-size: 0.75rem;
-      color: var(--muted);
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-    .code-input {
-      text-transform: uppercase;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-    }
-
-    .search-box {
-      position: relative;
-      display: flex;
-      gap: 0.45rem;
-    }
-    .search-box input {
-      flex: 1;
-      font-size: 1rem;
-      padding: 0.62rem 0.85rem;
-    }
-    .search-results {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-      margin-top: 0.7rem;
-      max-height: 360px;
-      overflow-y: auto;
-    }
-    .entity-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.75rem;
-    }
-    .entity-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.5rem;
-      margin-bottom: 0.45rem;
-    }
-    .entity-title {
-      font-weight: 700;
-      font-size: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-    .type-tag {
-      font-size: 0.68rem;
-      padding: 0.12rem 0.42rem;
-      border-radius: 5px;
-      text-transform: uppercase;
-      font-weight: 700;
-      background: var(--surface-alt);
-      color: var(--accent);
-    }
-    .type-tag.city { color: #c084fc; }
-    .bubble-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-      margin-bottom: 0.55rem;
-    }
-    .stock-bubble {
-      font-size: 0.75rem;
-      padding: 0.18rem 0.52rem;
-      border-radius: 999px;
-      font-weight: 600;
-      background: var(--green-bg);
-      color: var(--green);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-    }
-    .stock-bubble.oos {
-      background: var(--red-bg);
-      color: var(--red);
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-    .holder-bubble {
-      font-size: 0.75rem;
-      padding: 0.18rem 0.52rem;
-      border-radius: 999px;
-      background: var(--surface-alt);
-      color: var(--text);
-    }
-    .entity-actions {
-      display: flex;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-    }
-
-    .mode-tabs {
-      display: flex;
-      gap: 0.35rem;
-      margin-bottom: 0.75rem;
-      background: var(--bg);
-      padding: 0.3rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-    .mode-tab {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 0.45rem 0.5rem;
-      font-size: 0.85rem;
-    }
-    .mode-tab.active {
-      background: var(--accent-dark);
-      color: var(--text);
-    }
-    .ifttt-sentence {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      align-items: center;
-      background: var(--bg);
-      padding: 0.75rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 0.94rem;
-    }
-    .ifttt-word {
-      font-weight: 700;
-      color: var(--accent);
-    }
-    .ifttt-sentence select, .ifttt-sentence input {
-      background: var(--surface);
-      padding: 0.45rem 0.6rem;
-    }
-    .qty-input { width: 4.1rem; text-align: center; font-weight: 700; }
-    .cash-input { width: 5.2rem; text-align: right; font-weight: 700; }
-
-    .pending-item {
-      border: 1px solid var(--amber);
-      background: rgba(245, 158, 11, 0.08);
-      border-radius: 10px;
-      padding: 0.75rem;
-      margin-bottom: 0.6rem;
-    }
-    .pending-item:last-child { margin-bottom: 0; }
-    .error-flag {
-      color: var(--red);
-      font-weight: 700;
-      font-size: 0.8rem;
-      margin-top: 0.3rem;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 0.55rem 0.4rem;
-      border-bottom: 1px solid var(--surface-alt);
-      vertical-align: top;
-    }
-    th {
-      color: var(--muted);
-      font-size: 0.74rem;
-      text-transform: uppercase;
-    }
-    .chip {
-      display: inline-block;
-      background: var(--surface-alt);
-      padding: 0.15rem 0.45rem;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      margin: 0.1rem 0.2rem 0.1rem 0;
-    }
-    .tx-log-entry {
-      padding: 0.55rem 0;
-      border-bottom: 1px solid var(--surface-alt);
-      font-size: 0.83rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.6rem;
-    }
-    .tx-log-entry:last-child { border-bottom: none; }
-    .tx-log-main { flex: 1; }
-    .reverted-tag {
-      display: inline-block;
-      font-size: 0.68rem;
-      padding: 0.1rem 0.4rem;
-      border-radius: 4px;
-      background: rgba(245, 158, 11, 0.18);
-      color: var(--amber);
-      font-weight: 700;
-      margin-left: 0.35rem;
-    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #1e293b; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+    .stock-dot { transition: all 0.2s ease; }
   </style>
 </head>
-<body>
+<body class="min-h-screen bg-slate-950 text-slate-100 pb-20">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-<header>
-  <h1>
-    <span>🚂 Empire Bank</span>
-    <span class="version-ticker" id="app-version">v0.7</span>
-  </h1>
-  <div class="header-right">
-    <span id="conn-status" class="badge">Not Joined</span>
-    <button id="btn-toggle-logs" type="button" class="secondary sm" onclick="var d=document.getElementById('diag-drawer');d.open=!d.open;">
-      Logs<span id="err-dot" class="diag-dot" style="display:none;"></span>
-    </button>
-    <button id="btn-toggle-setup" type="button" class="secondary sm">Setup</button>
-  </div>
-</header>
-
-<main>
-  <!-- 0. DEFAULT-HIDDEN NATIVE <DETAILS> DIAGNOSTIC CONSOLE -->
-  <details id="diag-drawer">
-    <summary>
-      <span>🛠️ Diagnostic Console & WebRTC Mirror (Tap to expand/collapse)</span>
-      <span class="mono" id="js-alive-badge">JS: Booting...</span>
-    </summary>
-    <div class="diag-body">
-      <div class="row" style="justify-content: space-between; margin-bottom: 0.45rem;">
-        <div class="mono" id="env-summary">Waiting for script execution...</div>
-        <div class="row">
-          <button id="btn-copy-logs" type="button" class="secondary xs" onclick="window.__ebCopyLogs && window.__ebCopyLogs()">Copy Logs</button>
-          <button id="btn-clear-logs" type="button" class="secondary xs" onclick="window.__ebClearLogs && window.__ebClearLogs()">Clear</button>
+  <!-- Top Header & Collapsible Setup Bar -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-lg">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+          <i data-lucide="train-front" class="w-5 h-5"></i>
         </div>
-      </div>
-      <div id="diag-log-box"><div class="log-line log-warn">[INIT] Waiting for inline logger...</div></div>
-    </div>
-  </details>
-
-  <!-- 1. COLLAPSIBLE GAME SETUP & ROOM CODE LOBBY -->
-  <section class="card" id="setup-card">
-    <div class="card-header">
-      <h2>1. Game Setup & Room Code</h2>
-      <span id="my-fp" class="mono">ID: ...</span>
-    </div>
-
-    <div id="setup-body">
-      <div class="setup-grid">
-        <div class="field-group">
-          <label>Your Player Name</label>
-          <input id="player-name" type="text" placeholder="e.g. Martyn" />
-        </div>
-        <div class="field-group">
-          <label>Room Code (Create or Join)</label>
-          <div class="row" style="flex-wrap:nowrap;">
-            <input id="room-code-input" class="code-input" type="text" maxlength="10" placeholder="e.g. TRAIN1" style="width:100%;" />
-            <button id="btn-gen-code" type="button" class="secondary sm" title="Random Code">🎲</button>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">Empire Bank</h1>
+          <div id="header-status-line" class="text-xs text-slate-400 flex items-center gap-1.5">
+            <span id="conn-dot" class="w-2 h-2 rounded-full bg-slate-500 inline-block"></span>
+            <span id="conn-label">Not connected — Setup below</span>
           </div>
         </div>
-        <div class="field-group">
-          <label>Starting Wallet ($M)</label>
-          <input id="starting-cash-input" type="number" min="0" step="5" value="50" />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="active-room-badge" class="hidden px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-xs font-mono text-amber-300"></span>
+        <button id="btn-copy-link" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Share</span>
+        </button>
+        <button id="btn-toggle-setup" type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+          <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+          <span id="toggle-setup-text">Setup</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Game Setup Panel -->
+    <div id="setup-panel" class="border-t border-slate-800 bg-slate-900/98">
+      <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Player Identity -->
+          <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">1. Your Identity</span>
+              <span id="key-fingerprint" class="text-[11px] font-mono text-slate-400" title="ECDSA P-256 Public Key Fingerprint">Key: generating...</span>
+            </div>
+            <div>
+              <label for="input-player-name" class="block text-xs text-slate-300 mb-1">Player Name</label>
+              <input id="input-player-name" type="text" maxlength="24" placeholder="e.g. Martyn" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label for="select-verify-mode" class="block text-xs text-slate-300 mb-1">Ledger Verification</label>
+              <select id="select-verify-mode" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="instant">Instant Signed (Trust + ECDSA)</option>
+                <option value="cosign">Require Peer Co-Sign (Verify Legality)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Host / Create Game -->
+          <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400 block">2A. Host New Game</span>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="input-host-code" class="block text-xs text-slate-300 mb-1">Room Code</label>
+                <input id="input-host-code" type="text" maxlength="12" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="input-start-cash" class="block text-xs text-slate-300 mb-1">Start Cash ($M)</label>
+                <input id="input-start-cash" type="number" min="0" max="500" value="40" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div class="flex gap-2 pt-0.5">
+              <button id="btn-host-p2p" type="button" class="flex-1 min-h-[42px] px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="radio" class="w-4 h-4"></i>
+                Start P2P Room
+              </button>
+              <button id="btn-start-solo" type="button" class="min-h-[42px] px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition" title="Play locally without P2P">
+                <i data-lucide="user" class="w-4 h-4"></i>
+                Solo
+              </button>
+            </div>
+          </div>
+
+          <!-- Join Existing Game -->
+          <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3.5 space-y-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 block">2B. Join Existing Game</span>
+            <div>
+              <label for="input-join-code" class="block text-xs text-slate-300 mb-1">Enter Room Code</label>
+              <input id="input-join-code" type="text" maxlength="12" placeholder="e.g. W8BCNW" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono uppercase text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="select-relay-strategy" class="block text-xs text-slate-300 mb-1">P2P Signaling</label>
+              <select id="select-relay-strategy" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+                <option value="mqtt">MQTT Broker (Fastest)</option>
+                <option value="nostr">Nostr Relays</option>
+                <option value="torrent">BitTorrent Trackers</option>
+              </select>
+            </div>
+            <button id="btn-join-p2p" type="button" class="w-full min-h-[42px] px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              Join P2P Room
+            </button>
+          </div>
         </div>
-        <div class="field-group">
-          <label>Peer Consensus</label>
-          <select id="approval-mode">
-            <option value="0">0 (Solo / Instant Commit)</option>
-            <option value="1" selected>1 Peer Verification</option>
-            <option value="ALL">All Peers Verify</option>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-5">
+    <!-- SECTION 1: UNIFIED COMMODITY & CITY EXPLORER (TOP OF PAGE) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="compass" class="w-4 h-4 text-amber-400"></i>
+            Commodity &amp; City Explorer
+          </h2>
+          <p class="text-xs text-slate-400">Search any city or commodity to check stock, holders, and seed Pick Up / Drop Off transactions.</p>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs">
+          <button id="filter-all" type="button" class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium">All</button>
+          <button id="filter-commodities" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 font-medium">Commodities</button>
+          <button id="filter-cities" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 font-medium">Cities</button>
+        </div>
+      </div>
+
+      <!-- Unified Search Bar with Autocomplete -->
+      <div class="relative">
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+          <input id="explorer-search" type="text" autocomplete="off" placeholder="Type a city (e.g. San Francisco, Chicago) or commodity (e.g. Coal, Machinery)..." class="w-full min-h-[44px] pl-10 pr-10 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition" />
+          <button id="btn-clear-search" type="button" class="hidden absolute right-3 text-slate-400 hover:text-white p-1">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <!-- Autocomplete Dropdown -->
+        <div id="autocomplete-list" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto z-30 divide-y divide-slate-800"></div>
+      </div>
+
+      <!-- Explorer Cards Grid -->
+      <div id="explorer-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[360px] overflow-y-auto scrollbar-thin pr-1"></div>
+    </section>
+
+    <!-- SECTION 2: PENDING PEER VERIFICATIONS (Only visible when pending tx exist) -->
+    <section id="pending-section" class="hidden bg-amber-950/30 border border-amber-500/40 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm sm:text-base font-bold text-amber-300 flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          Pending Peer Verification (<span id="pending-count">0</span>)
+        </h2>
+        <span class="text-xs text-amber-200/70">Verify against physical board &amp; co-sign</span>
+      </div>
+      <div id="pending-list" class="space-y-2"></div>
+    </section>
+
+    <!-- SECTION 3: MULTI-SENTENCE TRANSACTION BUILDER -->
+    <section id="tx-builder-section" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
+          Submit Transaction
+        </h2>
+        <!-- Mode Tabs -->
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+          <button id="tab-pickup" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">Pick Up</button>
+          <button id="tab-dropoff" type="button" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Drop Off</button>
+          <button id="tab-arbitrary" type="button" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">Arbitrary</button>
+        </div>
+      </div>
+
+      <!-- Seeded Context Banner -->
+      <div id="seed-banner" class="hidden flex items-center justify-between px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
+        <span id="seed-banner-text"></span>
+        <button id="btn-clear-seed" type="button" class="text-amber-200 hover:text-white underline ml-2">Reset Filters</button>
+      </div>
+
+      <!-- MODE A: PICK UP -->
+      <div id="panel-pickup" class="space-y-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <span class="text-slate-300 font-medium">I pick up</span>
+          <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden">
+            <button id="pickup-qty-minus" type="button" class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">-</button>
+            <input id="pickup-qty" type="number" min="1" max="5" value="1" class="w-11 text-center bg-transparent text-white font-semibold text-sm focus:outline-none" />
+            <button id="pickup-qty-plus" type="button" class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">+</button>
+          </div>
+          <span class="text-slate-400">×</span>
+          <select id="pickup-commodity" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-emerald-500"></select>
+          <span class="text-slate-300 font-medium">at</span>
+          <select id="pickup-city" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-emerald-500"></select>
+        </div>
+        <div class="flex justify-end">
+          <button id="btn-submit-pickup" type="button" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="package-plus" class="w-4 h-4"></i>
+            Sign &amp; Pick Up Load
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE B: DROP OFF -->
+      <div id="panel-dropoff" class="hidden space-y-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <span class="text-slate-300 font-medium">I drop off</span>
+          <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg overflow-hidden">
+            <button id="dropoff-qty-minus" type="button" class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">-</button>
+            <input id="dropoff-qty" type="number" min="1" max="5" value="1" class="w-11 text-center bg-transparent text-white font-semibold text-sm focus:outline-none" />
+            <button id="dropoff-qty-plus" type="button" class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">+</button>
+          </div>
+          <span class="text-slate-400">×</span>
+          <select id="dropoff-commodity" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-sky-500"></select>
+          <span class="text-slate-300 font-medium">at</span>
+          <select id="dropoff-city" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-sky-500"></select>
+          <span class="text-slate-300 font-medium">for $</span>
+          <input id="dropoff-payout" type="number" min="0" max="200" value="15" class="w-20 min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-semibold text-sm focus:outline-none focus:border-sky-500" />
+          <span class="text-slate-300 font-medium">M</span>
+        </div>
+        <div class="flex justify-end">
+          <button id="btn-submit-dropoff" type="button" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="package-check" class="w-4 h-4"></i>
+            Sign &amp; Deliver Load
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE C: ARBITRARY / IFTTT -->
+      <div id="panel-arbitrary" class="hidden space-y-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <span class="text-slate-300 font-medium">I</span>
+          <select id="arb-verb" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-amber-500">
+            <option value="pay">pay</option>
+            <option value="get">get</option>
           </select>
+          <span class="text-slate-400">$</span>
+          <input id="arb-amount" type="number" min="0" max="500" value="4" class="w-20 min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white font-semibold text-sm focus:outline-none focus:border-amber-500" />
+          <span class="text-slate-400">M</span>
+          <span id="arb-prep" class="text-slate-300 font-medium">to</span>
+          <select id="arb-target" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-amber-500">
+            <option value="BANK">Bank</option>
+          </select>
+          <span class="text-slate-300 font-medium">for</span>
+          <input id="arb-reason" type="text" maxlength="60" placeholder="e.g. Track build, Train upgrade, Trackage fee" class="flex-1 min-w-[180px] min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-500" />
+        </div>
+        <div class="flex justify-end">
+          <button id="btn-submit-arbitrary" type="button" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Sign &amp; Submit Transaction
+          </button>
         </div>
       </div>
+    </section>
 
-      <div class="row" style="justify-content: space-between;">
-        <div class="row">
-          <button id="btn-join-room" type="button">Start / Join Game</button>
-          <button id="btn-copy-code" type="button" class="secondary sm" style="display:none;">Copy Code</button>
+    <!-- SECTION 4: PLAYER BALANCES & LEDGER -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <!-- Players & Bank -->
+      <section class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+            Players &amp; Bank
+          </h2>
+          <span id="player-count-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">1 player</span>
         </div>
-        <button id="btn-reset" type="button" class="reject sm">Reset Ledger</button>
-      </div>
-    </div>
+        <div id="players-list" class="space-y-2.5"></div>
+      </section>
 
-    <div id="setup-collapsed-bar" style="display:none;">
-      <div id="setup-summary">
-        <span id="summary-text"></span>
-        <button id="btn-expand-setup" type="button" class="secondary sm">Edit Setup</button>
-      </div>
+      <!-- Signed Transaction Ledger -->
+      <section class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="scroll-text" class="w-4 h-4 text-amber-400"></i>
+            Signed Ledger
+          </h2>
+          <span id="ledger-count-badge" class="text-xs text-slate-400">0 transactions</span>
+        </div>
+        <div id="ledger-list" class="space-y-2 max-h-[420px] overflow-y-auto scrollbar-thin pr-1">
+          <div class="text-xs text-slate-500 text-center py-8">No transactions yet. Start a game or submit a transaction above.</div>
+        </div>
+      </section>
     </div>
-  </section>
+  </main>
 
-  <!-- 2. UNIFIED AUTOCOMPLETE SEARCH (CITIES + COMMODITIES) -->
-  <section class="card">
-    <div class="card-header">
-      <h2>2. City & Commodity Lookup</h2>
-      <span class="mono">Type or pick below to seed TX</span>
-    </div>
-    <div class="search-box">
-      <input id="unified-search" type="text" list="eb-datalist" placeholder="Type a city or commodity (e.g. Chicago, Coal, Denver, Machinery)..." autocomplete="off" />
-      <datalist id="eb-datalist"></datalist>
-      <button id="btn-clear-search" type="button" class="secondary sm" style="display:none;">Clear</button>
-    </div>
-    <div id="search-results" class="search-results"></div>
-  </section>
+  <script>
+    // =========================================================================
+    // 1. EMPIRE BUILDER COMMODITIES & CITIES (FROM SCANNED CARD)
+    // =========================================================================
+    const COMMODITIES = {
+      "Bauxite":   { max: 3,  cities: ["Memphis"] },
+      "Cars":      { max: 4,  cities: ["Detroit", "Toronto"] },
+      "Cattle":    { max: 4,  cities: ["Billings", "Calgary", "Cheyenne", "Miami", "Regina"] },
+      "Coal":      { max: 3,  cities: ["Cincinnati", "Duluth", "Salt Lake City", "Santa Fe"] },
+      "Copper":    { max: 4,  cities: ["Phoenix", "Portland, Oregon"] },
+      "Corn":      { max: 3,  cities: ["Des Moines", "Minneapolis", "St. Louis"] },
+      "Cotton":    { max: 4,  cities: ["Dallas", "Savannah"] },
+      "Fish":      { max: 4,  cities: ["Boston", "Norfolk", "Portland, Oregon", "Vancouver"] },
+      "Fruit":     { max: 3,  cities: ["San Diego", "San Francisco", "Tampa"] },
+      "Imports":   { max: 4,  cities: ["Montreal", "Norfolk", "Philadelphia", "San Francisco"] },
+      "Iron":      { max: 3,  cities: ["Birmingham", "Duluth"] },
+      "Lead":      { max: 4,  cities: ["Boise", "Calgary", "Denver"] },
+      "Machinery": { max: 5,  cities: ["Boston", "Buffalo", "Cincinnati", "Jacksonville", "Knoxville", "Raleigh", "San Diego", "Toronto"] },
+      "Nickel":    { max: 3,  cities: ["Sudbury", "Vancouver"] },
+      "Oats":      { max: 3,  cities: ["Fargo", "Omaha", "Winnipeg"] },
+      "Oil":       { max: 4,  cities: ["Dallas", "Houston", "Oklahoma City"] },
+      "Rice":      { max: 3,  cities: ["Houston", "New Orleans"] },
+      "Sheep":     { max: 3,  cities: ["Billings", "Salt Lake City"] },
+      "Steel":     { max: 4,  cities: ["Birmingham", "Pittsburgh"] },
+      "Sugar":     { max: 3,  cities: ["San Francisco"] },
+      "Swine":     { max: 3,  cities: ["Des Moines", "St. Louis"] },
+      "Tobacco":   { max: 4,  cities: ["Raleigh", "Savannah"] },
+      "Tourists":  { max: 3,  cities: ["Chicago", "New York"] },
+      "Uranium":   { max: 3,  cities: ["Regina", "Santa Fe"] },
+      "Wheat":     { max: 4,  cities: ["Oklahoma City", "Omaha", "Winnipeg"] },
+      "Wood":      { max: 4,  cities: ["Portland, Maine", "Portland, Oregon"] }
+    };
 
-  <!-- 3. PENDING CONSENSUS QUEUE -->
-  <section class="card" id="pending-card" style="display:none;">
-    <div class="card-header">
-      <h2>⚠️ Pending Verification</h2>
-      <span id="pending-count" class="badge">0</span>
-    </div>
-    <div id="pending-list"></div>
-  </section>
+    const ALL_CITIES = [
+      "Atlanta", "Billings", "Birmingham", "Boise", "Boston", "Buffalo", "Calgary",
+      "Cheyenne", "Chicago", "Cincinnati", "Dallas", "Denver", "Des Moines", "Detroit",
+      "Duluth", "Fargo", "Houston", "Jacksonville", "Kansas City", "Knoxville",
+      "Las Vegas", "Los Angeles", "Memphis", "Miami", "Minneapolis", "Montreal",
+      "New Orleans", "New York", "Norfolk", "Oklahoma City", "Omaha", "Philadelphia",
+      "Phoenix", "Pittsburgh", "Portland, Maine", "Portland, Oregon", "Raleigh",
+      "Regina", "St. Louis", "Salt Lake City", "San Diego", "San Francisco",
+      "Santa Fe", "Savannah", "Seattle", "Sudbury", "Tampa", "Toronto",
+      "Vancouver", "Washington, D.C.", "Winnipeg"
+    ];
 
-  <!-- 4. MULTI-SENTENCE IFTTT TRANSACTION BUILDER -->
-  <section class="card" id="tx-builder-card">
-    <div class="card-header">
-      <h2>3. Transaction Builder</h2>
-      <span id="tx-seed-badge" class="mono"></span>
-    </div>
+    // Build reverse map: City -> [Commodities]
+    const CITY_COMMODITIES = {};
+    ALL_CITIES.forEach(c => { CITY_COMMODITIES[c] = []; });
+    Object.entries(COMMODITIES).forEach(([comm, info]) => {
+      info.cities.forEach(city => {
+        if (!CITY_COMMODITIES[city]) CITY_COMMODITIES[city] = [];
+        CITY_COMMODITIES[city].push(comm);
+      });
+    });
 
-    <div class="mode-tabs">
-      <button type="button" class="mode-tab active" data-mode="PICKUP">📦 Pick Up</button>
-      <button type="button" class="mode-tab" data-mode="DROPOFF">💰 Drop Off</button>
-      <button type="button" class="mode-tab" data-mode="ARBITRARY">⇄ Transfer / Pay</button>
-    </div>
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      connected: false,
+      mode: 'idle', // 'idle' | 'solo' | 'p2p'
+      roomCode: '',
+      isHost: false,
+      verifyMode: 'instant', // 'instant' | 'cosign'
+      startCash: 40,
+      myId: '',
+      myName: 'Player 1',
+      keyPair: null,
+      myPubJwk: null,
+      myFingerprint: '...',
+      // Shared Game State
+      players: {}, // id -> { id, name, cash, inventory: { [comm]: qty }, pubJwk, fingerprint }
+      bankStock: {}, // comm -> remaining count
+      ledger: [], // committed tx objects
+      pending: [], // pending tx objects awaiting co-sign
+      // Explorer & Builder UI State
+      explorerFilter: 'all', // 'all' | 'commodities' | 'cities'
+      searchQuery: '',
+      txTab: 'pickup', // 'pickup' | 'dropoff' | 'arbitrary'
+      seed: {
+        type: null, // 'city' | 'commodity' | null
+        mode: null, // 'pickup' | 'dropoff' | null
+        value: null
+      },
+      setupCollapsed: false
+    };
 
-    <div id="form-PICKUP" class="ifttt-sentence">
-      <span class="ifttt-word">I PICK UP</span>
-      <input id="pu-qty" class="qty-input" type="number" min="1" max="5" value="1" />
-      <select id="pu-asset"></select>
-      <span class="ifttt-word">AT</span>
-      <select id="pu-city"></select>
-      <input id="pu-memo" type="text" placeholder="Optional note" style="flex:1; min-width:120px;" />
-    </div>
+    // P2P runtime handles
+    let trysteroRoom = null;
+    let p2pActions = {};
 
-    <div id="form-DROPOFF" class="ifttt-sentence" style="display:none;">
-      <span class="ifttt-word">I DROP OFF</span>
-      <input id="do-qty" class="qty-input" type="number" min="1" max="5" value="1" />
-      <select id="do-asset"></select>
-      <span class="ifttt-word">AT</span>
-      <select id="do-city"></select>
-      <span class="ifttt-word">FOR $</span>
-      <input id="do-cash" class="cash-input" type="number" min="0" step="1" value="10" />
-      <span class="ifttt-word">M</span>
-    </div>
-
-    <div id="form-ARBITRARY" class="ifttt-sentence" style="display:none;">
-      <span class="ifttt-word">I</span>
-      <select id="arb-dir">
-        <option value="GIVE">GIVE</option>
-        <option value="GET">GET</option>
-      </select>
-      <input id="arb-qty" class="qty-input" type="number" min="1" max="5" value="1" />
-      <select id="arb-asset"></select>
-      <span class="ifttt-word">AND $</span>
-      <input id="arb-cash" class="cash-input" type="number" min="0" step="1" value="0" />
-      <span class="ifttt-word">M</span>
-      <span class="ifttt-word" id="arb-prep">TO</span>
-      <select id="arb-target"></select>
-      <span class="ifttt-word">FOR</span>
-      <input id="arb-memo" type="text" placeholder="Track build, trackage fee, event..." style="flex:1; min-width:140px;" />
-    </div>
-
-    <div class="row" style="margin-top: 0.75rem; justify-content: space-between;">
-      <button id="btn-clear-seed" type="button" class="secondary sm" style="display:none;">Reset Filter</button>
-      <button id="btn-propose" type="button" style="margin-left:auto;">Sign & Propose</button>
-    </div>
-  </section>
-
-  <!-- 5. LIVE STATE TABLE -->
-  <section class="card">
-    <div class="card-header">
-      <h2>4. Live Ledger Balances</h2>
-      <span id="chain-head" class="mono">Block #0</span>
-    </div>
-    <div style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr>
-            <th>Account</th>
-            <th>Cash ($M)</th>
-            <th>Cargo / Assets</th>
-          </tr>
-        </thead>
-        <tbody id="balances-body"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- 6. APPEND-ONLY AUDIT LOG WITH REVERT SEEDING -->
-  <section class="card">
-    <div class="card-header">
-      <h2>5. Signed Transaction History</h2>
-      <span class="mono">Click Revert to seed inverse TX</span>
-    </div>
-    <div id="tx-history" class="mono" style="max-height: 280px; overflow-y: auto;">
-      No committed transactions yet.
-    </div>
-  </section>
-</main>
-
-<!-- EARLY CONSOLE MIRROR & GLOBAL ERROR HOOK -->
-<script>
-  (function () {
-    var APP_VERSION = 'v0.7';
-    var NL = String.fromCharCode(10);
-    var logEntries = [];
-    var maxLogs = 250;
-
-    var aliveBadge = document.getElementById('js-alive-badge');
-    if (aliveBadge) aliveBadge.textContent = 'JS: Inline OK';
-
-    var box = document.getElementById('diag-log-box');
-    if (box) box.innerHTML = '';
-
-    function fmtArg(arg) {
-      if (arg instanceof Error) {
-        return arg.name + ': ' + arg.message + (arg.stack ? ' | ' + arg.stack : '');
-      }
-      if (typeof arg === 'object' && arg !== null) {
-        try { return JSON.stringify(arg); } catch (e) { return String(arg); }
-      }
-      return String(arg);
+    // =========================================================================
+    // 3. UTILITIES (TOASTS, CRYPTO, RANDOM CODE)
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        warn: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
     }
 
-    function pushLog(level, args) {
-      var ts = new Date().toISOString().split('T')[1].replace('Z', '');
-      var text = Array.prototype.slice.call(args).map(fmtArg).join(' ');
-      logEntries.push({ ts: ts, level: level, text: text });
-      if (logEntries.length > maxLogs) logEntries.shift();
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
 
-      var logBox = document.getElementById('diag-log-box');
-      if (logBox) {
-        var div = document.createElement('div');
-        div.className = 'log-line log-' + level;
-        div.textContent = '[' + ts + '] [' + level.toUpperCase() + '] ' + text;
-        logBox.appendChild(div);
-        logBox.scrollTop = logBox.scrollHeight;
+    function getLocalId() {
+      try {
+        let id = localStorage.getItem('eb_player_id');
+        if (!id) {
+          id = 'p_' + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem('eb_player_id', id);
+        }
+        return id;
+      } catch (e) {
+        return 'p_' + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    async function initCryptoIdentity() {
+      state.myId = getLocalId();
+      try {
+        const savedName = localStorage.getItem('eb_player_name');
+        if (savedName) state.myName = savedName;
+      } catch (e) {}
+      document.getElementById('input-player-name').value = state.myName;
+
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          state.keyPair = await crypto.subtle.generateKey(
+            { name: 'ECDSA', namedCurve: 'P-256' },
+            true,
+            ['sign', 'verify']
+          );
+          state.myPubJwk = await crypto.subtle.exportKey('jwk', state.keyPair.publicKey);
+          const raw = new TextEncoder().encode(JSON.stringify(state.myPubJwk));
+          const hashBuf = await crypto.subtle.digest('SHA-256', raw);
+          const hashHex = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+          state.myFingerprint = hashHex.slice(0, 8).toUpperCase();
+        } catch (err) {
+          state.myFingerprint = 'LOCAL-' + state.myId.slice(2, 6).toUpperCase();
+        }
+      } else {
+        state.myFingerprint = 'NO-CRYPTO';
+      }
+      document.getElementById('key-fingerprint').textContent = `Key: ${state.myFingerprint}`;
+    }
+
+    async function signPayload(obj) {
+      if (!state.keyPair || !window.crypto?.subtle) return 'unsigned-local';
+      try {
+        const data = new TextEncoder().encode(JSON.stringify(obj));
+        const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, state.keyPair.privateKey, data);
+        return btoa(String.fromCharCode(...new Uint8Array(sig)));
+      } catch (e) {
+        return 'unsigned-err';
+      }
+    }
+
+    async function verifyPayload(obj, sigB64, pubJwk) {
+      if (!pubJwk || !sigB64 || sigB64.startsWith('unsigned') || !window.crypto?.subtle) return true;
+      try {
+        const key = await crypto.subtle.importKey('jwk', pubJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+        const bin = Uint8Array.from(atob(sigB64), c => c.charCodeAt(0));
+        const data = new TextEncoder().encode(JSON.stringify(obj));
+        return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, bin, data);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 4. GAME INITIALIZATION & LEDGER MUTATION ENGINE
+    // =========================================================================
+    function resetBankAndLedger(startCash) {
+      state.bankStock = {};
+      Object.entries(COMMODITIES).forEach(([name, info]) => {
+        state.bankStock[name] = info.max;
+      });
+      state.ledger = [];
+      state.pending = [];
+      state.players = {
+        [state.myId]: {
+          id: state.myId,
+          name: state.myName,
+          cash: startCash,
+          inventory: {},
+          pubJwk: state.myPubJwk,
+          fingerprint: state.myFingerprint
+        }
+      };
+    }
+
+    function ensurePlayer(id, name, pubJwk, fingerprint) {
+      if (!state.players[id]) {
+        state.players[id] = {
+          id,
+          name: name || 'Peer',
+          cash: state.startCash,
+          inventory: {},
+          pubJwk: pubJwk || null,
+          fingerprint: fingerprint || '????'
+        };
+      } else {
+        if (name) state.players[id].name = name;
+        if (pubJwk) state.players[id].pubJwk = pubJwk;
+        if (fingerprint) state.players[id].fingerprint = fingerprint;
+      }
+    }
+
+    function applyTransactionToState(tx) {
+      // Prevent duplicate application
+      if (state.ledger.some(t => t.id === tx.id)) return;
+
+      const actor = state.players[tx.actorId];
+      if (!actor) return;
+
+      if (tx.kind === 'pickup') {
+        const qty = Math.max(1, Number(tx.qty) || 1);
+        const comm = tx.commodity;
+        state.bankStock[comm] = Math.max(0, (state.bankStock[comm] ?? 0) - qty);
+        actor.inventory[comm] = (actor.inventory[comm] || 0) + qty;
+      } else if (tx.kind === 'dropoff') {
+        const qty = Math.max(1, Number(tx.qty) || 1);
+        const comm = tx.commodity;
+        const payout = Number(tx.amount) || 0;
+        actor.inventory[comm] = Math.max(0, (actor.inventory[comm] || 0) - qty);
+        if (actor.inventory[comm] === 0) delete actor.inventory[comm];
+        const maxStock = COMMODITIES[comm]?.max ?? 5;
+        state.bankStock[comm] = Math.min(maxStock, (state.bankStock[comm] ?? 0) + qty);
+        actor.cash += payout;
+      } else if (tx.kind === 'arbitrary') {
+        const amt = Number(tx.amount) || 0;
+        if (tx.verb === 'pay') {
+          actor.cash -= amt;
+          if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
+            state.players[tx.targetId].cash += amt;
+          }
+        } else {
+          actor.cash += amt;
+          if (tx.targetId && tx.targetId !== 'BANK' && state.players[tx.targetId]) {
+            state.players[tx.targetId].cash -= amt;
+          }
+        }
       }
 
-      if (level === 'err') {
-        va
+      state.ledger.unshift(tx);
+      state.pending = state.pending.filter(p => p.id !== tx.id);
+    }
+
+    function createInvertedTxSpec(tx) {
+      if (tx.kind === 'pickup') {
+        return {
+          kind: 'dropoff',
+          commodity: tx.commodity,
+          city: tx.city,
+          qty: tx.qty,
+          amount: 0,
+          revertsTxId: tx.id
+        };
+      } else if (tx.kind === 'dropoff') {
+        return {
+          kind: 'revert_dropoff',
+          commodity: tx.commodity,
+          city: tx.city,
+          qty: tx.qty,
+          amount: tx.amount,
+          revertsTxId: tx.id
+        };
+      } else {
+        return {
+          kind: 'arbitrary',
+          verb: tx.verb === 'pay' ? 'get' : 'pay',
+          amount: tx.amount,
+          targetId: tx.targetId,
+          reason: `Revert: ${tx.reason || 'Arbitrary tx'}`,
+          revertsTxId: tx.id
+        };
+      }
+    }
+
+    async function submitTransaction(txCore) {
+      if (state.mode === 'idle') {
+        startSoloGame();
+      }
+      const actor = state.players[state.myId];
+      if (!actor) return;
+
+      const tx = {
+        ...txCore,
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: new Date().toISOString(),
+        actorId: state.myId,
+        actorName: state.myName,
+        actorFingerprint: state.myFingerprint,
+        cosigns: {}
+      };
+
+      const sig = await signPayload({
+        id: tx.id,
+        kind: tx.kind,
+        actorId: tx.actorId,
+        commodity: tx.commodity,
+        city: tx.city,
+        qty: tx.qty,
+        amount: tx.amount,
+        verb: tx.verb,
+        targetId: tx.targetId,
+        reason: tx.reason
+      });
+      tx.signature = sig;
+      tx.cosigns[state.myId] = { name: state.myName, sig };
+
+      const peerCount = Object.keys(state.players).length;
+      const needsCosign = state.mode === 'p2p' && state.verifyMode === 'cosign' && peerCount > 1;
+
+      if (needsCosign) {
+        state.pending.unshift(tx);
+        broadcastP2P('txPropose', tx);
+        showToast('Transaction proposed — awaiting peer co-sign', 'warn');
+      } else {
+        applyTransactionToState(tx);
+        if (state.mode === 'p2p') broadcastP2P('txCommit', tx);
+        showToast('Signed & recorded on ledger', 'success');
+      }
+
+      renderAll();
+    }
+
+    async function cosignPendingTx(txId, approve) {
+      const idx = state.pending.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const tx = state.pending[idx];
+
+      if (!approve) {
+        state.pending.splice(idx, 1);
+        if (state.mode === 'p2p') broadcastP2P('txReject', { txId, by: state.myName });
+        showToast(`Rejected transaction from ${tx.actorName}`, 'warn');
+        renderAll();
+        return;
+      }
+
+      const sig = await signPayload({ approveTxId: tx.id, by: state.myId });
+      tx.cosigns[state.myId] = { name: state.myName, sig };
+
+      if (state.mode === 'p2p') {
+        broadcastP2P('txCosign', { txId: tx.id, peerId: state.myId, name: state.myName, sig });
+      }
+
+      // Commit once at least 1 other peer (or majority) co-signs
+      const needed = Math.max(2, Math.ceil(Object.keys(state.players).length / 2) + 1);
+      if (Object.keys(tx.cosigns).length >= Math.min(needed, Object.keys(state.players).length)) {
+        applyTransactionToState(tx);
+        if (state.mode === 'p2p') broadcastP2P('txCommit', tx);
+        showToast('Transaction verified & committed!', 'success');
+      } else {
+        showToast('Co-signed! Waiting for remaining peers.', 'info');
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. P2P NETWORKING (DYNAMIC TRYSTERO IMPORT — NEVER BLOCKS STARTUP)
+    // =========================================================================
+    function broadcastP2P(actionName, payload) {
+      if (p2pActions[actionName]) {
+        try {
+          p2pActions[actionName](payload);
+        } catch (e) {
+          console.warn('P2P send error:', e);
+        }
+      }
+    }
+
+    async function loadTrysteroStrategy(strategy) {
+      const cdnMap = {
+        mqtt: 'https://cdn.jsdelivr.net/npm/@trystero-p2p/mqtt@0.27.0/+esm',
+        nostr: 'https://cdn.jsdelivr.net/npm/@trystero-p2p/nostr@0.27.0/+esm',
+        torrent: 'https://cdn.jsdelivr.net/npm/@trystero-p2p/torrent@0.27.0/+esm'
+      };
+      const primaryUrl = cdnMap[strategy] || cdnMap.mqtt;
+      try {
+        return await import(primaryUrl);
+      } catch (e) {
+        console.warn('Primary strategy import failed, trying generic trystero:', e);
+        return await import('https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm');
+      }
+    }
+
+    async function connectP2PRoom(roomCode, isHost) {
+      state.myName = document.getElementById('input-player-name').value.trim() || 'Player';
+      try { localStorage.setItem('eb_player_name', state.myName); } catch (e) {}
+      state.verifyMode = document.getElementById('select-verify-mode').value;
+      state.startCash = Math.max(0, Number(document.getElementById('input-start-cash').value) || 40);
+      const strategy = document.getElementById('select-relay-strategy').value;
+
+      if (trysteroRoom) {
+        try { trysteroRoom.leave(); } catch (e) {}
+        trysteroRoom = null;
+      }
+
+      state.roomCode = roomCode.toUpperCase();
+      state.isHost = isHost;
+      state.mode = 'p2p';
+      resetBankAndLedger(state.startCash);
+
+      updateConnectionUI('connecting', `Connecting to ${state.roomCode}...`);
+      collapseSetup(true);
+      try { window.location.hash = `room=${state.roomCode}`; } catch (e) {}
+
+      try {
+        const mod = await loadTrysteroStrategy(strategy);
+        const joinRoom = mod.joinRoom;
+        trysteroRoom = joinRoom({ appId: 'empire-bank-p2p-v2' }, state.roomCode);
+
+        const [sendHello, onHello] = trysteroRoom.makeAction('hello');
+        const [sendSync, onSync] = trysteroRoom.makeAction('sync');
+        const [sendPropose, onPropose] = trysteroRoom.makeAction('txPropose');
+        const [sendCosign, onCosign] = trysteroRoom.makeAction('txCosign');
+        const [sendCommit, onCommit] = trysteroRoom.makeAction('txCommit');
+        const [sendReject, onReject] = trysteroRoom.makeAction('txReject');
+
+        p2pActions = {
+          hello: sendHello,
+          sync: sendSync,
+          txPropose: sendPropose,
+          txCosign: sendCosign,
+          txCommit: sendCommit,
+          txReject: sendReject
+        };
+
+        trysteroRoom.onPeerJoin(peerId => {
+          sendHello({
+            id: state.myId,
+            name: state.myName,
+            pubJwk: state.myPubJwk,
+            fingerprint: state.myFingerprint
+          }, peerId);
+
+          if (state.isHost || state.ledger.length > 0) {
+            sendSync({
+              startCash: state.startCash,
+              verifyMode: state.verifyMode,
+              players: state.players,
+              bankStock: state.bankStock,
+              ledger: state.ledger,
+              pending: state.pending
+            }, peerId);
+          }
+          updateConnectionUI('connected', `P2P Live (${Object.keys(trysteroRoom.getPeers()).length + 1} peers)`);
+        });
+
+        trysteroRoom.onPeerLeave(() => {
+          const cnt = Object.keys(trysteroRoom.getPeers()).length + 1;
+          updateConnectionUI('connected', `P2P Live (${cnt} peer${cnt === 1 ? '' : 's'})`);
+        });
+
+        onHello((data) => {
+          ensurePlayer(data.id, data.name, data.pubJwk, data.fingerprint);
+          renderAll();
+        });
+
+        onSync((data) => {
+          if (!state.isHost && state.ledger.length === 0) {
+            state.startCash = data.startCash ?? state.startCash;
+            state.verifyMode = data.verifyMode ?? state.verifyMode;
+            state.bankStock = data.bankStock || state.bankStock;
+            state.ledger = data.ledger || [];
+            state.pending = data.pending || [];
+            Object.values(data.players || {}).forEach(p => {
+              state.players[p.id] = p;
+            });
+            ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+            showToast(`Synced game state from room ${state.roomCode}`, 'success');
+            renderAll();
+          }
+        });
+
+        onPropose(async (tx) => {
+          if (!state.pending.some(p => p.id === tx.id) && !state.ledger.some(l => l.id === tx.id)) {
+            state.pending.unshift(tx);
+            showToast(`New transaction from ${tx.actorName} needs verification`, 'warn');
+            renderAll();
+          }
+        });
+
+        onCosign(({ txId, peerId, name, sig }) => {
+          const tx = state.pending.find(t => t.id === txId);
+          if (tx) {
+            tx.cosigns[peerId] = { name, sig };
+            renderAll();
+          }
+        });
+
+        onCommit(async (tx) => {
+          const valid = await verifyPayload({
+            id: tx.id, kind: tx.kind, actorId: tx.actorId, commodity: tx.commodity,
+            city: tx.city, qty: tx.qty, amount: tx.amount, verb: tx.verb,
+            targetId: tx.targetId, reason: tx.reason
+          }, tx.signature, state.players[tx.actorId]?.pubJwk);
+
+          if (!valid) {
+            showToast(`Warning: Invalid signature on tx from ${tx.actorName}`, 'error');
+          }
+          applyTransactionToState(tx);
+          renderAll();
+        });
+
+        onReject(({ txId, by }) => {
+          state.pending = state.pending.filter(t => t.id !== txId);
+          showToast(`Transaction rejected by ${by}`, 'warn');
+          renderAll();
+        });
+
+        updateConnectionUI('connected', `Room ${state.roomCode} ready — waiting for peers`);
+        showToast(`${isHost ? 'Hosting' : 'Joined'} room ${state.roomCode}`, 'success');
+      } catch (err) {
+        console.warn('P2P connection unavailable:', err);
+        updateConnectionUI('solo', `Offline / Solo fallback (${state.roomCode})`);
+        showToast('P2P relay unreachable here — running in local Solo mode', 'warn');
+      }
+      renderAll();
+    }
+
+    function startSoloGame() {
+      state.myName = document.getElementById('input-player-name').value.trim() || 'Player 1';
+      try { localStorage.setItem('eb_player_name', state.myName); } catch (e) {}
+      state.startCash = Math.max(0, Number(document.getElementById('input-start-cash').value) || 40);
+      state.mode = 'solo';
+      state.roomCode = 'SOLO';
+      resetBankAndLedger(state.startCash);
+      collapseSetup(true);
+      updateConnectionUI('solo', 'Solo Local Mode');
+      showToast('Started solo game', 'success');
+      renderAll();
+    }
+
+    function updateConnectionUI(status, label) {
+      const dot = document.getElementById('conn-dot');
+      const text = document.getElementById('conn-label');
+      const badge = document.getElementById('active-room-badge');
+      const shareBtn = document.getElementById('btn-copy-link');
+
+      text.textContent = label;
+      dot.className = 'w-2 h-2 rounded-full inline-block ' + (
+        status === 'connected' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' :
+        status === 'connecting' ? 'bg-amber-400 animate-pulse' :
+        status === 'solo' ? 'bg-sky-400' : 'bg-slate-500'
+      );
+
+      if (state.roomCode && state.mode === 'p2p') {
+        badge.textContent = state.roomCode;
+        badge.classList.remove('hidden');
+        shareBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        shareBtn.classList.add('hidden');
+      }
+    }
+
+    function collapseSetup(collapsed) {
+      state.setupCollapsed = collapsed;
+      const panel = document.getElementById('setup-panel');
+      const btnText = document.getElementById('toggle-setup-text');
+      if (collapsed) {
+        panel.classList.add('hidden');
+        btnText.textContent = 'Setup';
+      } else {
+        panel.classList.remove('hidden');
+        btnText.textContent = 'Hide';
+      }
+    }
+
+    // =========================================================================
+    // 6. UNIFIED EXPLORER & TRANSACTION SEEDING
+    // =========================================================================
+    function getHoldersOfCommodity(comm) {
+      const holders = [];
+      Object.values(state.players).forEach(p => {
+        const q = p.inventory[comm] || 0;
+        if (q > 0) holders.push({ id: p.id, name: p.name, qty: q });
+      });
+      return holders;
+    }
+
+    function renderAutocomplete() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const listEl = document.getElementById('autocomplete-list');
+      if (!q) {
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      const matches = [];
+      Object.keys(COMMODITIES).forEach(c => {
+        if (c.toLowerCase().includes(q)) matches.push({ type: 'commodity', name: c });
+      });
+      ALL_CITIES.forEach(city => {
+        if (city.toLowerCase().includes(q)) matches.push({ type: 'city', name: city });
+      });
+
+      if (matches.length === 0) {
+        listEl.classList.add('hidden');
+        return;
+      }
+
+      listEl.innerHTML = matches.slice(0, 10).map(m => `
+        <button type="button" data-ac-name="${m.name}" class="w-full text-left px-3.5 py-2.5 hover:bg-slate-800 flex items-center justify-between text-xs sm:text-sm">
+          <span class="font-medium text-white">${m.name}</span>
+          <span class="text-[11px] uppercase px-2 py-0.5 rounded ${m.type === 'commodity' ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}">${m.type}</span>
+        </button>
+      `).join('');
+      listEl.classList.remove('hidden');
+    }
+
+    function renderExplorer() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const container = document.getElementById('explorer-results');
+      const myInv = state.players[state.myId]?.inventory || {};
+      const cards = [];
+
+      // Commodities
+      if (state.explorerFilter === 'all' || state.explorerFilter === 'commodities') {
+        Object.entries(COMMODITIES).forEach(([comm, info]) => {
+          const matchesSearch = !q || comm.toLowerCase().includes(q) || info.cities.some(c => c.toLowerCase().includes(q));
+          if (!matchesSearch) return;
+
+          const stock = state.bankStock[comm] ?? info.max;
+          const outOfStock = stock <= 0;
+          const myQty = myInv[comm] || 0;
+          const holders = getHoldersOfCommodity(comm);
+
+          let dotsHtml = '';
+          for (let i = 0; i < info.max; i++) {
+            dotsHtml += `<span class="stock-dot w-2.5 h-2.5 rounded-full ${i < stock ? 'bg-emerald-400' : 'bg-slate-700'}"></span>`;
+          }
+
+          const holderBubbles = holders.map(h =>
+            `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-500/30 text-[11px] text-sky-200">${h.name}: ${h.qty}</span>`
+          ).join('');
+
+          cards.push(`
+            <div class="bg-slate-950/80 border ${outOfStock ? 'border-rose-500/40' : 'border-slate-800'} rounded-xl p-3 flex flex-col justify-between gap-2.5">
+              <div class="space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="font-bold text-sm text-white">${comm}</span>
+                  ${outOfStock
+                    ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-[10px] font-bold uppercase text-rose-300">Out of Stock</span>`
+                    : `<div class="flex items-center gap-1" title="${stock} of ${info.max} in bank">${dotsHtml}</div>`
+                  }
+                </div>
+                <p class="text-[11px] text-slate-400 leading-snug">At: ${info.cities.join(', ')}</p>
+                ${holderBubbles ? `<div class="flex flex-wrap gap-1 pt-0.5">${holderBubbles}</div>` : ''}
+              </div>
+              <div class="flex gap-1.5 pt-1">
+                <button type="button" data-seed-kind="commodity" data-seed-mode="pickup" data-seed-val="${comm}" ${outOfStock ? 'disabled' : ''} class="flex-1 min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold transition ${outOfStock ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30'}">
+                  Pick Up
+                </button>
+                <button type="button" data-seed-kind="commodity" data-seed-mode="dropoff" data-seed-val="${comm}" ${myQty <= 0 ? 'disabled' : ''} class="flex-1 min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold transition ${myQty <= 0 ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30'}">
+                  Drop Off (${myQty})
+                </button>
+              </div>
+            </div>
+          `);
+        });
+      }
+
+      // Cities
+      if (state.explorerFilter === 'all' || state.explorerFilter === 'cities') {
+        ALL_CITIES.forEach(city => {
+          const comms = CITY_COMMODITIES[city] || [];
+          const matchesSearch = !q || city.toLowerCase().includes(q) || comms.some(c => c.toLowerCase().includes(q));
+          if (!matchesSearch) return;
+
+          const hasPickup = comms.length > 0;
+          const hasAnyInInv = Object.keys(myInv).length > 0;
+
+          cards.push(`
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2.5">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-sm text-white">${city}</span>
+                  <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">City</span>
+                </div>
+                <p class="text-[11px] ${hasPickup ? 'text-amber-300/90' : 'text-slate-500 italic'}">
+                  ${hasPickup ? 'Loads: ' + comms.join(', ') : 'Delivery-only city (no loads)'}
+                </p>
+              </div>
+              <div class="flex gap-1.5 pt-1">
+                <button type="button" data-seed-kind="city" data-seed-mode="pickup" data-seed-val="${city}" ${!hasPickup ? 'disabled' : ''} class="flex-1 min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold transition ${!hasPickup ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30'}">
+                  Pick Up At
+                </button>
+                <button type="button" data-seed-kind="city" data-seed-mode="dropoff" data-seed-val="${city}" ${!hasAnyInInv ? 'disabled' : ''} class="flex-1 min-h-[34px] px-2 py-1 rounded-lg text-xs font-semibold transition ${!hasAnyInInv ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30'}">
+                  Drop Off At
+                </button>
+              </div>
+            </div>
+          `);
+        });
+      }
+
+      container.innerHTML = cards.length > 0
+        ? cards.join('')
+        : `<div class="col-span-full text-center text-xs text-slate-500 py-6">No matching cities or commodities found.</div>`;
+    }
+
+    function seedTransaction(kind, mode, value) {
+      state.seed = { type: kind, mode, value };
+      setTxTab(mode);
+      renderTxBuilder();
+      document.getElementById('tx-builder-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(`Seeded ${mode === 'pickup' ? 'Pick Up' : 'Drop Off'} with ${value}`, 'info');
+    }
+
+    function setTxTab(tab) {
+      state.txTab = tab;
+      ['pickup', 'dropoff', 'arbitrary'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const panel = document.getElementById(`panel-${t}`);
+        if (t === tab) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-white transition ' + (
+            t === 'pickup' ? 'bg-emerald-600' : t === 'dropoff' ? 'bg-sky-600' : 'bg-amber-600'
+          );
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. RENDER TRANSACTION BUILDER, PLAYERS, PENDING & LEDGER
+    // =========================================================================
+    function renderTxBuilder() {
+      const myInv = state.players[state.myId]?.inventory || {};
+      const seedBanner = document.getElementById('seed-banner');
+      const seedText = document.getElementById('seed-banner-text');
+
+      if (state.seed.type) {
+        seedBanner.classList.remove('hidden');
+        seedText.textContent = `Filtered by ${state.seed.type}: ${state.seed.value}`;
+      } else {
+        seedBanner.classList.add('hidden');
+      }
+
+      // 1. Pick Up Dropdowns
+      const puCommSel = document.getElementById('pickup-commodity');
+      const puCitySel = document.getElementById('pickup-city');
+      const prevPuComm = puCommSel.value;
+      const prevPuCity = puCitySel.value;
+
+      let puComms = Object.keys(COMMODITIES).filter(c => (state.bankStock[c] ?? 0) > 0);
+      let puCities = ALL_CITIES.filter(c => (CITY_COMMODITIES[c] || []).length > 0);
+
+      if (state.seed.mode === 'pickup' && state.seed.type === 'city') {
+        puCities = [state.seed.value];
+        puComms = (CITY_COMMODITIES[state.seed.value] || []).filter(c => (state.bankStock[c] ?? 0) > 0);
+      } else if (state.seed.mode === 'pickup' && state.seed.type === 'commodity') {
+        puComms = [state.seed.value];
+        puCities = COMMODITIES[state.seed.value]?.cities || [];
+      }
+
+      puCommSel.innerHTML = puComms.length
+        ? puComms.map(c => `<option value="${c}">${c} (${state.bankStock[c] ?? 0} left)</option>`).join('')
+        : `<option value="">No stock available</option>`;
+      if (puComms.includes(prevPuComm) && state.seed.type !== 'commodity') puCommSel.value = prevPuComm;
+
+      puCitySel.innerHTML = puCities.length
+        ? puCities.map(c => `<option value="${c}">${c}</option>`).join('')
+        : `<option value="">No pickup cities</option>`;
+      if (puCities.includes(prevPuCity) && state.seed.type !== 'city') puCitySel.value = prevPuCity;
+
+      // 2. Drop Off Dropdowns
+      const doCommSel = document.getElementById('dropoff-commodity');
+      const doCitySel = document.getElementById('dropoff-city');
+      const prevDoComm = doCommSel.value;
+      const prevDoCity = doCitySel.value;
+
+      let doComms = Object.keys(myInv).filter(c => myInv[c] > 0);
+      let doCities = ALL_CITIES;
+
+      if (state.seed.mode === 'dropoff' && state.seed.type === 'commodity') {
+        doComms = myInv[state.seed.value] > 0 ? [state.seed.value] : [];
+      } else if (state.seed.mode === 'dropoff' && state.seed.type === 'city') {
+        doCities = [state.seed.value];
+      }
+
+      doCommSel.innerHTML = doComms.length
+        ? doComms.map(c => `<option value="${c}">${c} (holding ${myInv[c]})</option>`).join('')
+        : `<option value="">No loads in inventory</option>`;
+      if (doComms.includes(prevDoComm) && state.seed.type !== 'commodity') doCommSel.value = prevDoComm;
+
+      doCitySel.innerHTML = doCities.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (doCities.includes(prevDoCity) && state.seed.type !== 'city') doCitySel.value = prevDoCity;
+
+      // 3. Arbitrary Target Dropdown
+      const arbTarget = document.getElementById('arb-target');
+      const prevTarget = arbTarget.value;
+      const otherPlayers = Object.values(state.players).filter(p => p.id !== state.myId);
+      arbTarget.innerHTML = `<option value="BANK">Bank</option>` +
+        otherPlayers.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      if ([...arbTarget.options].some(o => o.value === prevTarget)) arbTarget.value = prevTarget;
+    }
+
+    function renderPlayers() {
+      const container = document.getElementById('players-list');
+      const list = Object.values(state.players);
+      document.getElementById('player-count-badge').textContent = `${list.length} player${list.length === 1 ? '' : 's'}`;
+
+      container.innerHTML = list.map(p => {
+        const isMe = p.id === state.myId;
+        const invEntries = Object.entries(p.inventory || {});
+        const invHtml = invEntries.length
+          ? invEntries.map(([c, q]) => `<span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-xs text-amber-200">${q}× ${c}</span>`).join('')
+          : `<span class="text-xs text-slate-500 italic">Empty train</span>`;
+
+        return `
+          <div class="bg-slate-950/80 border ${isMe ? 'border-amber-500/40' : 'border-slate-800'} rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-bold text-sm text-white truncate">${p.name}</span>
+                ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">YOU</span>` : ''}
+                <span class="text-[10px] font-mono text-slate-500">${p.fingerprint || ''}</span>
+              </div>
+              <span class="font-mono font-bold text-base text-emerald-400">$${p.cash}M</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${invHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function formatTxSummary(tx) {
+      if (tx.kind === 'pickup') {
+        return `picked up <b>${tx.qty}× ${tx.commodity}</b> at <b>${tx.city}</b>`;
+      } else if (tx.kind === 'dropoff') {
+        return `delivered <b>${tx.qty}× ${tx.commodity}</b> at <b>${tx.city}</b> for <b class="text-emerald-400">+$${tx.amount}M</b>`;
+      } else if (tx.kind === 'revert_dropoff') {
+        return `reverted delivery of <b>${tx.qty}× ${tx.commodity}</b> at <b>${tx.city}</b> (<b class="text-rose-400">-$${tx.amount}M</b>)`;
+      } else {
+        const targetName = tx.targetId === 'BANK' ? 'Bank' : (state.players[tx.targetId]?.name || 'Peer');
+        const prep = tx.verb === 'pay' ? 'paid' : 'received';
+        const dir = tx.verb === 'pay' ? 'to' : 'from';
+        return `${prep} <b class="${tx.verb === 'pay' ? 'text-rose-400' : 'text-emerald-400'}">$${tx.amount}M</b> ${dir} <b>${targetName}</b>${tx.reason ? ` (${tx.reason})` : ''}`;
+      }
+    }
+
+    function renderPending() {
+      const sec = document.getElementById('pending-section');
+      const list = document.getElementById('pending-list');
+      document.getElementById('pending-count').textContent = state.pending.length;
+
+      if (state.pending.length === 0) {
+        sec.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      sec.classList.remove('hidden');
+
+      list.innerHTML = state.pending.map(tx => {
+        const alreadySigned = Boolean(tx.cosigns?.[state.myId]);
+        const sigCount = Object.keys(tx.cosigns || {}).length;
+        return `
+          <div class="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="text-xs sm:text-sm text-slate-200">
+              <span class="font-bold text-amber-300">${tx.actorName}</span> ${formatTxSummary(tx)}
+              <div class="text-[11px] text-slate-400 mt-0.5">Co-signatures: ${sigCount}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              ${alreadySigned
+                ? `<span class="text-xs text-amber-300/80 font-medium px-2">Signed ✓ (waiting)</span>`
+                : `<button type="button" data-cosign-id="${tx.id}" data-cosign-ok="1" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Approve &amp; Sign</button>
+                   <button type="button" data-cosign-id="${tx.id}" data-cosign-ok="0" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 border border-rose-500/40 text-rose-200 text-xs font-semibold">Reject</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLedger() {
+      const container = document.getElementById('ledger-list');
+      document.getElementById('ledger-count-badge').textContent = `${state.ledger.length} transaction${state.ledger.length === 1 ? '' : 's'}`;
+
+      if (state.ledger.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500 text-center py-8">No transactions yet. Start a game or submit a transaction above.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.ledger.map(tx => {
+        const timeStr = new Date(tx.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const canRevert = tx.actorId === state.myId && !tx.revertsTxId;
+        return `
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="text-xs sm:text-sm text-slate-200 leading-snug">
+                <span class="font-bold text-white">${tx.actorName}</span> ${formatTxSummary(tx)}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                <span>${timeStr}</span>
+                <span class="text-emerald-400/90 flex items-center gap-0.5">✓ Signed (${tx.actorFingerprint || 'ECDSA'})</span>
+              </div>
+            </div>
+            ${canRevert ? `
+              <button type="button" data-revert-id="${tx.id}" class="shrink-0 min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/40 text-xs text-slate-300 hover:text-rose-200 transition">
+                Revert
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderExplorer();
+      renderTxBuilder();
+      renderPlayers();
+      renderPending();
+      renderLedger();
+      if (window.lucide) {
+        try { window.lucide.createIcons(); } catch (e) {}
+      }
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS & BOOTSTRAP
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('input-host-code').value = generateRoomCode();
+
+      // Check URL hash for #room=CODE
+      const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
+      if (hashMatch) {
+        document.getElementById('input-join-code').value = hashMatch[1].toUpperCase();
+      }
+
+      await initCryptoIdentity();
+      resetBankAndLedger(state.startCash);
+      renderAll();
+
+      // Setup toggles & connection buttons
+      document.getElementById('btn-toggle-setup').addEventListener('click', () => {
+        collapseSetup(!state.setupCollapsed);
+      });
+
+      document.getElementById('btn-host-p2p').addEventListener('click', () => {
+        const code = document.getElementById('input-host-code').value.trim() || generateRoomCode();
+        connectP2PRoom(code, true);
+      });
+
+      document.getElementById('btn-join-p2p').addEventListener('click', () => {
+        const code = document.getElementById('input-join-code').value.trim();
+        if (!code) {
+          showToast('Please enter a room code to join', 'warn');
+          return;
+        }
+        connectP2PRoom(code, false);
+      });
+
+      document.getElementById('btn-start-solo').addEventListener('click', startSoloGame);
+
+      document.getElementById('btn-copy-link').addEventListener('click', async () => {
+        const url = `${window.location.origin}${window.location.pathname}#room=${state.roomCode}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('Room link copied!', 'success');
+        } catch (e) {
+          const inp = document.createElement('input');
+          inp.value = url;
+          document.body.appendChild(inp);
+          inp.select();
+          document.execCommand('copy');
+          inp.remove();
+          showToast('Room link copied!', 'success');
+        }
+      });
+
+      // Explorer search & filters
+      const searchInput = document.getElementById('explorer-search');
+      const clearSearchBtn = document.getElementById('btn-clear-search');
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        renderAutocomplete();
+        renderExplorer();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        renderAutocomplete();
+        renderExplorer();
+      });
+
+      document.getElementById('autocomplete-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ac-name]');
+        if (!btn) return;
+        const name = btn.getAttribute('data-ac-name');
+        searchInput.value = name;
+        state.searchQuery = name;
+        clearSearchBtn.classList.remove('hidden');
+        document.getElementById('autocomplete-list').classList.add('hidden');
+        renderExplorer();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#explorer-search') && !e.target.closest('#autocomplete-list')) {
+          document.getElementById('autocomplete-list').classList.add('hidden');
+        }
+      });
+
+      ['all', 'commodities', 'cities'].forEach(f => {
+        document.getElementById(`filter-${f}`).addEventListener('click', () => {
+          state.explorerFilter = f;
+          ['all', 'commodities', 'cities'].forEach(k => {
+            const el = document.getElementById(`filter-${k}`);
+            el.className = k === f
+              ? 'px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium'
+              : 'px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 font-medium';
+          });
+          renderExplorer();
+        });
+      });
+
+      // Explorer Card Seed Delegation
+      document.getElementById('explorer-results').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-seed-kind]');
+        if (!btn || btn.disabled) return;
+        seedTransaction(
+          btn.getAttribute('data-seed-kind'),
+          btn.getAttribute('data-seed-mode'),
+          btn.getAttribute('data-seed-val')
+        );
+      });
+
+      // Transaction Builder Tabs & Steppers
+      document.getElementById('tab-pickup').addEventListener('click', () => setTxTab('pickup'));
+      document.getElementById('tab-dropoff').addEventListener('click', () => setTxTab('dropoff'));
+      document.getElementById('tab-arbitrary').addEventListener('click', () => setTxTab('arbitrary'));
+
+      document.getElementById('btn-clear-seed').addEventListener('click', () => {
+        state.seed = { type: null, mode: null, value: null };
+        renderTxBuilder();
+      });
+
+      document.getElementById('pickup-qty-minus').addEventListener('click', () => {
+        const el = document.getElementById('pickup-qty');
+        el.value = Math.max(1, (Number(el.value) || 1) - 1);
+      });
+      document.getElementById('pickup-qty-plus').addEventListener('click', () => {
+        const el = document.getElementById('pickup-qty');
+        el.value = Math.min(5, (Number(el.value) || 1) + 1);
+      });
+      document.getElementById('dropoff-qty-minus').addEventListener('click', () => {
+        const el = document.getElementById('dropoff-qty');
+        el.value = Math.max(1, (Number(el.value) || 1) - 1);
+      });
+      document.getElementById('dropoff-qty-plus').addEventListener('click', () => {
+        const el = document.getElementById('dropoff-qty');
+        el.value = Math.min(5, (Number(el.value) || 1) + 1);
+      });
+
+      document.getElementById('arb-verb').addEventListener('change', (e) => {
+        document.getElementById('arb-prep').textContent = e.target.value === 'pay' ? 'to' : 'from';
+      });
+
+      // Submit Pick Up
+      document.getElementById('btn-submit-pickup').addEventListener('click', () => {
+        const comm = document.getElementById('pickup-commodity').value;
+        const city = document.getElementById('pickup-city').value;
+        const qty = Math.max(1, Number(document.getElementById('pickup-qty').value) || 1);
+        if (!comm || !city) {
+          showToast('Select a valid commodity and city', 'warn');
+          return;
+        }
+        const avail = state.bankStock[comm] ?? 0;
+        if (qty > avail) {
+          showToast(`Only ${avail} ${comm} left in bank`, 'error');
+          return;
+        }
+        submitTransaction({ kind: 'pickup', commodity: comm, city, qty });
+      });
+
+      // Submit Drop Off
+      document.getElementById('btn-submit-dropoff').addEventListener('click', () => {
+        const comm = document.getElementById('dropoff-commodity').value;
+        const city = document.getElementById('dropoff-city').value;
+        const qty = Math.max(1, Number(document.getElementById('dropoff-qty').value) || 1);
+        const payout = Math.max(0, Number(document.getElementById('dropoff-payout').value) || 0);
+        const held = state.players[state.myId]?.inventory?.[comm] || 0;
+        if (!comm || held < qty) {
+          showToast(`You only hold ${held}× ${comm || 'loads'}`, 'error');
+          return;
+        }
+        submitTransaction({ kind: 'dropoff', commodity: comm, city, qty, amount: payout });
+      });
+
+      // Submit Arbitrary
+      document.getElementById('btn-submit-arbitrary').addEventListener('click', () => {
+        const verb = document.getElementById('arb-verb').value;
+        const amount = Math.max(0, Number(document.getElementById('arb-amount').value) || 0);
+        const targetId = document.getElementById('arb-target').value;
+        const reason = document.getElementById('arb-reason').value.trim();
+        submitTransaction({ kind: 'arbitrary', verb, amount, targetId, reason });
+      });
+
+      // Pending Co-sign Delegation
+      document.getElementById('pending-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cosign-id]');
+        if (!btn) return;
+        cosignPendingTx(btn.getAttribute('data-cosign-id'), btn.getAttribute('data-cosign-ok') === '1');
+      });
+
+      // Ledger Revert Delegation
+      document.getElementById('ledger-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-revert-id]');
+        if (!btn) return;
+        const txId = btn.getAttribute('data-revert-id');
+        const tx = state.ledger.find(t => t.id === txId);
+        if (!tx) return;
+        const inverted = createInvertedTxSpec(tx);
+        submitTransaction(inverted);
+      });
+    });
+  </script>
+</body>
+</html>
