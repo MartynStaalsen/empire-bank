@@ -9,6 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -89,10 +90,7 @@
                 <option value="cosign">Require Peer Co-Sign (Verify Legality)</option>
               </select>
             </div>
-            <div>
-              <label for="input-turn-url" class="block text-xs text-slate-400 mb-1">TURN Credentials URL <span class="text-slate-500">(optional, if Wi-Fi blocks P2P)</span></label>
-              <input id="input-turn-url" type="url" placeholder="https://...metered.live/api/v1/turn/credentials?apiKey=..." class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" />
-            </div>
+
           </div>
 
           <!-- Host Card -->
@@ -642,8 +640,7 @@
       arbShowAsset: false
     };
 
-    let trysteroRoom = null;
-    let p2pActions = {};
+
 
     // =========================================================================
     // 3. UTILITIES (DEBUG LOGGER, TOASTS, CRYPTO, CACHE)
@@ -1010,39 +1007,22 @@
     }
 
     // =========================================================================
-    // 5. P2P NETWORKING (HARDCODED NOSTR DEFAULT)
+    // 5. P2P NETWORKING (MQTT OVER WEBSOCKET — ZERO NAT/TURN ISSUES)
     // =========================================================================
-    function broadcastP2P(actionName, payload) {
-      if (p2pActions[actionName]) {
-        try {
-          p2pActions[actionName](payload);
-        } catch (e) {
-          logDebug('WARN', 'P2P send error', e);
-        }
-      }
-    }
+    let mqttClient = null;
+    let mqttTopic = '';
 
-    async function loadTrysteroDefault() {
-      const urls = [
-        'https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm',
-        'https://esm.sh/trystero@0.27.0'
-      ];
-      let lastErr = null;
-      for (const url of urls) {
-        try {
-          logDebug('P2P', `Importing Trystero from ${url}`);
-          const mod = await import(url);
-          if (typeof mod?.joinRoom === 'function') {
-            logDebug('P2P', `Loaded joinRoom from ${url}`);
-            return mod;
-          }
-          throw new Error(`Module loaded from ${url} but joinRoom is missing`);
-        } catch (err) {
-          lastErr = err;
-          logDebug('WARN', `Import failed for ${url}`, err);
-        }
+    function broadcastP2P(actionName, payload) {
+      if (!mqttClient || !mqttClient.connected || !mqttTopic) return;
+      try {
+        mqttClient.publish(mqttTopic, JSON.stringify({
+          type: actionName,
+          senderId: state.myId,
+          payload
+        }));
+      } catch (e) {
+        logDebug('WARN', 'MQTT publish error', e);
       }
-      throw lastErr || new Error('All Trystero CDN imports failed');
     }
 
     async function connectP2PRoom(roomCode, isHost, opts = {}) {
@@ -1050,14 +1030,15 @@
       state.verifyMode = document.getElementById('select-verify-mode').value;
       state.startCash = Math.max(0, Number(document.getElementById('input-start-cash').value) || 40);
 
-      if (trysteroRoom) {
-        try { trysteroRoom.leave(); } catch (e) {}
-        trysteroRoom = null;
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+        mqttClient = null;
       }
 
       state.roomCode = roomCode.toUpperCase();
       state.isHost = isHost;
       state.mode = 'p2p';
+      mqttTopic = `empire-bank-v2/${state.roomCode}`;
 
       const cached = opts.restoreFromCache ? loadSessionCache(state.roomCode) : null;
       if (cached && cached.roomCode === state.roomCode) {
@@ -1075,189 +1056,170 @@
       }
       saveSessionCache();
 
-      // If joining (not restoring an existing cached game), stay on Setup in 'connecting' state until a peer connects!
       const waitForHost = !isHost && !(cached && Object.keys(cached.players || {}).length > 1);
       if (waitForHost) {
         state.mode = 'idle';
         updateConnectionUI('connecting', `Joining ${state.roomCode} — waiting for host...`);
       } else {
-        updateConnectionUI('connecting', `Hosting ${state.roomCode}...`);
+        updateConnectionUI('connecting', `Connecting ${state.roomCode}...`);
       }
-      logDebug('P2P', `${isHost ? 'Hosting' : 'Joining'} room ${state.roomCode}`);
+      logDebug('P2P', `${isHost ? 'Hosting' : 'Joining'} room ${state.roomCode} via MQTT WSS`);
       try {
         window.location.hash = `room=${state.roomCode}&name=${encodeURIComponent(state.myName)}`;
       } catch (e) {}
 
-      try {
-        let turnConfig;
-        const turnUrl = (document.getElementById('input-turn-url')?.value || '').trim();
-        if (turnUrl) {
-          try { localStorage.setItem('eb_turn_url', turnUrl); } catch (e) {}
-          try {
-            logDebug('P2P', `Fetching TURN iceServers from ${turnUrl}`);
-            const resp = await fetch(turnUrl);
-            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-            const iceList = await resp.json();
-            if (Array.isArray(iceList) && iceList.length > 0) {
-              turnConfig = iceList.filter(s => String(s.urls || '').includes('turn'));
-              logDebug('P2P', `Loaded ${turnConfig.length} TURN server(s)`);
+      if (!window.mqtt || typeof window.mqtt.connect !== 'function') {
+        logDebug('ERROR', 'MQTT.js library not loaded');
+        state.mode = 'idle';
+        updateConnectionUI('error', 'Network library failed to load');
+        showToast('MQTT library failed to load — check connection', 'error');
+        return;
+      }
+
+      const brokers = [
+        'wss://broker.emqx.io:8084/mqtt',
+        'wss://broker.hivemq.com:8884/mqtt'
+      ];
+      let brokerIdx = 0;
+
+      function startMqtt(url) {
+        logDebug('P2P', `Connecting to MQTT broker ${url}`);
+        const clientId = `eb_${state.myId}_${Math.random().toString(36).slice(2, 6)}`;
+        const client = window.mqtt.connect(url, {
+          clientId,
+          clean: true,
+          connectTimeout: 8000,
+          reconnectPeriod: 3000
+        });
+        mqttClient = client;
+
+        client.on('connect', () => {
+          logDebug('P2P', `Connected to ${url}, subscribing to ${mqttTopic}`);
+          client.subscribe(mqttTopic, (err) => {
+            if (err) {
+              logDebug('ERROR', 'MQTT subscribe failed', err);
+              return;
             }
-          } catch (e) {
-            logDebug('WARN', 'Failed to fetch TURN URL, falling back to STUN', e);
-          }
-        }
-
-        const mod = await loadTrysteroDefault();
-        trysteroRoom = mod.joinRoom({
-          appId: 'empire-bank-p2p-v2',
-          trickleIce: true,
-          ...(turnConfig && turnConfig.length > 0 ? { turnConfig } : {})
-        }, state.roomCode);
-
-        if (typeof trysteroRoom.onError === 'function') {
-          trysteroRoom.onError((err) => {
-            logDebug('ERROR', 'Trystero room.onError', err);
-            if (err?.code === 'peer-connect-failed' && !isHost && state.mode === 'idle') {
-              updateConnectionUI('error', `Could not connect to host in ${state.roomCode}`);
-              showToast('Could not connect to host (network/NAT blocked P2P). Try same Wi-Fi without VPN or add a TURN URL.', 'error');
+            broadcastP2P('hello', {
+              id: state.myId,
+              name: state.myName,
+              pubJwk: state.myPubJwk,
+              fingerprint: state.myFingerprint
+            });
+            if (state.isHost) {
+              updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} player${Object.keys(state.players).length === 1 ? '' : 's'})`);
+              if (!opts.restoreFromCache) showToast(`Hosting room ${state.roomCode}`, 'success');
+            } else if (state.mode === 'p2p') {
+              updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} players)`);
             } else {
-              showToast(`P2P error: ${err?.message || err?.code || 'Relay error'}`, 'error');
+              updateConnectionUI('connecting', `Connected — waiting for host in ${state.roomCode}...`);
             }
           });
-        }
+        });
 
-        const helloAct = trysteroRoom.makeAction('hello');
-        const syncAct = trysteroRoom.makeAction('sync');
-        const proposeAct = trysteroRoom.makeAction('txPropose');
-        const cosignAct = trysteroRoom.makeAction('txCosign');
-        const commitAct = trysteroRoom.makeAction('txCommit');
-        const rejectAct = trysteroRoom.makeAction('txReject');
-
-        p2pActions = {
-          hello: (data, target) => helloAct.send(data, target ? { target } : undefined),
-          sync: (data, target) => syncAct.send(data, target ? { target } : undefined),
-          txPropose: (data) => proposeAct.send(data),
-          txCosign: (data) => cosignAct.send(data),
-          txCommit: (data) => commitAct.send(data),
-          txReject: (data) => rejectAct.send(data)
-        };
-
-        trysteroRoom.onPeerJoin((ctx) => {
-          const peerId = typeof ctx === 'string' ? ctx : ctx?.peerId;
-          logDebug('P2P', `Peer joined: ${peerId}`);
-          if (state.mode !== 'p2p') {
-            state.mode = 'p2p';
-            saveSessionCache();
+        client.on('message', async (_topic, rawBuf) => {
+          let msg;
+          try {
+            msg = JSON.parse(rawBuf.toString());
+          } catch (e) {
+            return;
           }
-          p2pActions.hello({
-            id: state.myId,
-            name: state.myName,
-            pubJwk: state.myPubJwk,
-            fingerprint: state.myFingerprint
-          }, peerId)?.catch?.(err => logDebug('WARN', 'hello send failed', err));
+          if (!msg || msg.senderId === state.myId) return;
+          const { type, payload } = msg;
 
-          if (state.isHost || state.ledger.length > 0 || Object.keys(state.players).length > 1) {
-            p2pActions.sync({
-              startCash: state.startCash,
-              verifyMode: state.verifyMode,
-              players: state.players,
-              bankStock: state.bankStock,
-              ledger: state.ledger,
-              pending: state.pending
-            }, peerId)?.catch?.(err => logDebug('WARN', 'sync send failed', err));
-          }
-          const cnt = Object.keys(trysteroRoom.getPeers()).length + 1;
-          updateConnectionUI('connected', `P2P Live (${cnt} peer${cnt === 1 ? '' : 's'})`);
-        });
-
-        trysteroRoom.onPeerLeave((ctx) => {
-          const peerId = typeof ctx === 'string' ? ctx : ctx?.peerId;
-          logDebug('P2P', `Peer left: ${peerId}`);
-          const cnt = Object.keys(trysteroRoom.getPeers()).length + 1;
-          updateConnectionUI('connected', `P2P Live (${cnt} peer${cnt === 1 ? '' : 's'})`);
-        });
-
-        helloAct.onMessage((data) => {
-          logDebug('P2P', `Received hello from ${data.name}`);
-          ensurePlayer(data.id, data.name, data.pubJwk, data.fingerprint);
-          saveSessionCache();
-          renderAll();
-        });
-
-        syncAct.onMessage((data) => {
-          const incomingLen = (data.ledger || []).length;
-          const incomingPlayers = Object.keys(data.players || {}).length;
-          const shouldAdopt = incomingLen > state.ledger.length ||
-            (state.ledger.length === 0 && incomingPlayers > Object.keys(state.players).length);
-          if (shouldAdopt) {
-            logDebug('P2P', `Adopted peer state sync (${incomingLen} txs, ${incomingPlayers} players)`);
-            state.startCash = data.startCash ?? state.startCash;
-            state.verifyMode = data.verifyMode ?? state.verifyMode;
-            state.bankStock = data.bankStock || state.bankStock;
-            state.ledger = data.ledger || [];
-            state.pending = data.pending || [];
-            Object.values(data.players || {}).forEach(p => {
-              state.players[p.id] = p;
-            });
-            ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+          if (type === 'hello') {
+            logDebug('P2P', `Received hello from ${payload.name}`);
+            ensurePlayer(payload.id, payload.name, payload.pubJwk, payload.fingerprint);
+            if (state.mode !== 'p2p') {
+              state.mode = 'p2p';
+              updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} players)`);
+              showToast(`Joined room ${state.roomCode}`, 'success');
+            } else {
+              updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} players)`);
+            }
             saveSessionCache();
-            showToast(`Synced game state from room ${state.roomCode}`, 'success');
+            if (state.isHost || state.ledger.length > 0) {
+              broadcastP2P('sync', {
+                startCash: state.startCash,
+                verifyMode: state.verifyMode,
+                players: state.players,
+                bankStock: state.bankStock,
+                ledger: state.ledger,
+                pending: state.pending
+              });
+            }
+            renderAll();
+          } else if (type === 'sync') {
+            const incomingLen = (payload.ledger || []).length;
+            const incomingPlayers = Object.keys(payload.players || {}).length;
+            const shouldAdopt = state.mode !== 'p2p' || incomingLen > state.ledger.length ||
+              (state.ledger.length === 0 && incomingPlayers > Object.keys(state.players).length);
+            if (shouldAdopt) {
+              logDebug('P2P', `Adopted state sync (${incomingLen} txs, ${incomingPlayers} players)`);
+              state.mode = 'p2p';
+              state.startCash = payload.startCash ?? state.startCash;
+              state.verifyMode = payload.verifyMode ?? state.verifyMode;
+              state.bankStock = payload.bankStock || state.bankStock;
+              state.ledger = payload.ledger || [];
+              state.pending = payload.pending || [];
+              Object.values(payload.players || {}).forEach(p => {
+                state.players[p.id] = p;
+              });
+              ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+              saveSessionCache();
+              updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} players)`);
+              showToast(`Synced game state from room ${state.roomCode}`, 'success');
+              renderAll();
+            }
+          } else if (type === 'txPropose') {
+            if (!state.pending.some(p => p.id === payload.id) && !state.ledger.some(l => l.id === payload.id)) {
+              state.pending.unshift(payload);
+              saveSessionCache();
+              showToast(`New transaction from ${payload.actorName} needs verification`, 'warn');
+              renderAll();
+            }
+          } else if (type === 'txCosign') {
+            const tx = state.pending.find(t => t.id === payload.txId);
+            if (tx) {
+              tx.cosigns[payload.peerId] = { name: payload.name, sig: payload.sig };
+              saveSessionCache();
+              renderAll();
+            }
+          } else if (type === 'txCommit') {
+            const valid = await verifyPayload({
+              id: payload.id, kind: payload.kind, actorId: payload.actorId, commodity: payload.commodity,
+              city: payload.city, qty: payload.qty, amount: payload.amount, verb: payload.verb,
+              targetId: payload.targetId, reason: payload.reason
+            }, payload.signature, state.players[payload.actorId]?.pubJwk);
+            if (!valid) {
+              logDebug('WARN', `Invalid ECDSA signature on tx ${payload.id}`);
+              showToast(`Warning: Invalid signature on tx from ${payload.actorName}`, 'error');
+            }
+            applyTransactionToState(payload);
+            renderAll();
+          } else if (type === 'txReject') {
+            state.pending = state.pending.filter(t => t.id !== payload.txId);
+            saveSessionCache();
+            showToast(`Transaction rejected by ${payload.by}`, 'warn');
             renderAll();
           }
         });
 
-        proposeAct.onMessage((tx) => {
-          if (!state.pending.some(p => p.id === tx.id) && !state.ledger.some(l => l.id === tx.id)) {
-            state.pending.unshift(tx);
-            saveSessionCache();
-            showToast(`New transaction from ${tx.actorName} needs verification`, 'warn');
-            renderAll();
+        client.on('error', (err) => {
+          logDebug('ERROR', `MQTT error on ${url}`, err);
+          if (brokerIdx + 1 < brokers.length && !client.connected) {
+            try { client.end(true); } catch (e) {}
+            brokerIdx++;
+            startMqtt(brokers[brokerIdx]);
+          } else if (!client.connected) {
+            state.mode = 'idle';
+            updateConnectionUI('error', 'Could not reach MQTT broker');
+            showToast('Could not connect to MQTT relay', 'error');
           }
         });
-
-        cosignAct.onMessage(({ txId, peerId, name, sig }) => {
-          const tx = state.pending.find(t => t.id === txId);
-          if (tx) {
-            tx.cosigns[peerId] = { name, sig };
-            saveSessionCache();
-            renderAll();
-          }
-        });
-
-        commitAct.onMessage(async (tx) => {
-          const valid = await verifyPayload({
-            id: tx.id, kind: tx.kind, actorId: tx.actorId, commodity: tx.commodity,
-            city: tx.city, qty: tx.qty, amount: tx.amount, verb: tx.verb,
-            targetId: tx.targetId, reason: tx.reason
-          }, tx.signature, state.players[tx.actorId]?.pubJwk);
-          if (!valid) {
-            logDebug('WARN', `Invalid ECDSA signature on tx ${tx.id}`);
-            showToast(`Warning: Invalid signature on tx from ${tx.actorName}`, 'error');
-          }
-          applyTransactionToState(tx);
-          renderAll();
-        });
-
-        rejectAct.onMessage(({ txId, by }) => {
-          state.pending = state.pending.filter(t => t.id !== txId);
-          saveSessionCache();
-          showToast(`Transaction rejected by ${by}`, 'warn');
-          renderAll();
-        });
-
-        if (state.mode === 'p2p') {
-          updateConnectionUI('connected', `Room ${state.roomCode} ready — waiting for peers`);
-          if (!opts.restoreFromCache) showToast(`Hosting room ${state.roomCode}`, 'success');
-        } else {
-          updateConnectionUI('connecting', `Waiting for host in ${state.roomCode}...`);
-          showToast(`Looking for host in ${state.roomCode}...`, 'info');
-        }
-      } catch (err) {
-        logDebug('ERROR', `Failed to start/join P2P room ${state.roomCode}`, err);
-        state.mode = 'idle';
-        updateConnectionUI('error', `P2P Failed: ${err?.message || 'See Debug Console'}`);
-        showToast(`P2P failed: ${err?.message || 'Check Debug Console'}`, 'error');
       }
+
+      startMqtt(brokers[brokerIdx]);
       renderAll();
     }
 
@@ -1283,11 +1245,11 @@
     }
 
     function leaveCurrentSession() {
-      if (trysteroRoom) {
-        try { trysteroRoom.leave(); } catch (e) {}
-        trysteroRoom = null;
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+        mqttClient = null;
       }
-      p2pActions = {};
+      mqttTopic = '';
       clearSessionCache(state.roomCode);
       state.mode = 'idle';
       state.roomCode = '';
@@ -2060,10 +2022,7 @@
         document.getElementById('input-join-code').value = hashRoom.toUpperCase();
       }
 
-      try {
-        const savedTurn = localStorage.getItem('eb_turn_url');
-        if (savedTurn) document.getElementById('input-turn-url').value = savedTurn;
-      } catch (e) {}
+
       await initCryptoIdentity();
       if (hashName) {
         syncIdentityFromName(hashName);
