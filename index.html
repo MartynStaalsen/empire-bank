@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Empire Bank — P2P Game Ledger (v0.5)</title>
+  <title>Empire Bank — P2P Game Ledger (v0.6)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -145,10 +145,29 @@
       color: var(--muted);
     }
 
-    /* Diagnostic Console Drawer */
-    #diag-card {
-      border-color: #64748b;
+    /* Native <details> Diagnostic Console Drawer (Works even without JS!) */
+    details#diag-drawer {
       background: #090d16;
+      border: 1px solid #64748b;
+      border-radius: 12px;
+      padding: 0.65rem 0.9rem;
+    }
+    details#diag-drawer > summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details#diag-drawer > summary::-webkit-details-marker { display: none; }
+    .diag-body {
+      margin-top: 0.65rem;
+      border-top: 1px solid #1e293b;
+      padding-top: 0.65rem;
     }
     #diag-log-box {
       background: #020617;
@@ -405,31 +424,35 @@
 <header>
   <h1>
     <span>🚂 Empire Bank</span>
-    <span class="version-ticker" id="app-version">v0.5</span>
+    <span class="version-ticker" id="app-version">v0.6</span>
   </h1>
   <div class="header-right">
     <span id="conn-status" class="badge">Not Joined</span>
-    <button id="btn-toggle-logs" class="secondary sm" title="Toggle Diagnostic Logs">
+    <button id="btn-toggle-logs" type="button" class="secondary sm" onclick="var d=document.getElementById('diag-drawer');d.open=!d.open;">
       Logs<span id="err-dot" class="diag-dot" style="display:none;"></span>
     </button>
-    <button id="btn-toggle-setup" class="secondary sm">Setup</button>
+    <button id="btn-toggle-setup" type="button" class="secondary sm">Setup</button>
   </div>
 </header>
 
 <main>
-  <!-- 0. DEFAULT-HIDDEN DIAGNOSTIC CONSOLE MIRROR -->
-  <section class="card" id="diag-card" style="display:none;">
-    <div class="card-header">
-      <h2>🛠️ Diagnostic Console & WebRTC Mirror</h2>
-      <div class="row">
-        <button id="btn-copy-logs" type="button" class="secondary xs">Copy Logs</button>
-        <button id="btn-clear-logs" type="button" class="secondary xs">Clear</button>
-        <button id="btn-close-logs" type="button" class="secondary xs">Hide</button>
+  <!-- 0. DEFAULT-HIDDEN NATIVE <DETAILS> DIAGNOSTIC CONSOLE -->
+  <details id="diag-drawer">
+    <summary>
+      <span>🛠️ Diagnostic Console & WebRTC Mirror (Tap to expand/collapse)</span>
+      <span class="mono" id="js-alive-badge">JS: Booting...</span>
+    </summary>
+    <div class="diag-body">
+      <div class="row" style="justify-content: space-between; margin-bottom: 0.45rem;">
+        <div class="mono" id="env-summary">Waiting for script execution...</div>
+        <div class="row">
+          <button id="btn-copy-logs" type="button" class="secondary xs" onclick="window.__ebCopyLogs && window.__ebCopyLogs()">Copy Logs</button>
+          <button id="btn-clear-logs" type="button" class="secondary xs" onclick="window.__ebClearLogs && window.__ebClearLogs()">Clear</button>
+        </div>
       </div>
+      <div id="diag-log-box"><div class="log-line log-warn">[INIT] Waiting for inline logger...</div></div>
     </div>
-    <div class="mono" id="env-summary" style="margin-bottom:0.45rem;"></div>
-    <div id="diag-log-box"></div>
-  </section>
+  </details>
 
   <!-- 1. COLLAPSIBLE GAME SETUP & ROOM CODE LOBBY -->
   <section class="card" id="setup-card">
@@ -596,58 +619,33 @@
   </section>
 </main>
 
-<!-- EARLY CONSOLE MIRROR & GLOBAL ERROR HOOK (Captures module import & boot errors) -->
+<!-- EARLY CONSOLE MIRROR & GLOBAL ERROR HOOK (No raw newlines inside string literals!) -->
 <script>
   (function () {
-    const APP_VERSION = 'v0.5';
-    const logEntries = [];
-    const maxLogs = 250;
+    var APP_VERSION = 'v0.6';
+    var logEntries = [];
+    var maxLogs = 250;
+
+    var aliveBadge = document.getElementById('js-alive-badge');
+    if (aliveBadge) aliveBadge.textContent = 'JS: Inline OK';
+
+    var box = document.getElementById('diag-log-box');
+    if (box) box.innerHTML = '';
 
     function fmtArg(arg) {
-      if (arg instanceof Error) return `${arg.name}: ${arg.message}
-${arg.stack || ''}`;
+      if (arg instanceof Error) {
+        return arg.name + ': ' + arg.message + (arg.stack ? ' | ' + arg.stack : '');
+      }
       if (typeof arg === 'object' && arg !== null) {
-        try { return JSON.stringify(arg); } catch { return String(arg); }
+        try { return JSON.stringify(arg); } catch (e) { return String(arg); }
       }
       return String(arg);
     }
 
     function pushLog(level, args) {
-      const ts = new Date().toISOString().split('T')[1].replace('Z', '');
-      const text = Array.from(args).map(fmtArg).join(' ');
-      logEntries.push({ ts, level, text });
+      var ts = new Date().toISOString().split('T')[1].replace('Z', '');
+      var text = Array.prototype.slice.call(args).map(fmtArg).join(' ');
+      logEntries.push({ ts: ts, level: level, text: text });
       if (logEntries.length > maxLogs) logEntries.shift();
 
-      const box = document.getElementById('diag-log-box');
-      if (box) {
-        const div = document.createElement('div');
-        div.className = `log-line log-${level}`;
-        div.textContent = `[${ts}] [${level.toUpperCase()}] ${text}`;
-        box.appendChild(div);
-        box.scrollTop = box.scrollHeight;
-      }
-
-      if (level === 'err') {
-        const dot = document.getElementById('err-dot');
-        if (dot) dot.style.display = 'inline-block';
-      }
-    }
-
-    window.__ebLog = (level, ...args) => pushLog(level, args);
-    window.__ebGetLogs = () => logEntries.map(e => `[${e.ts}] [${e.level.toUpperCase()}] ${e.text}`).join('
-');
-    window.__ebClearLogs = () => {
-      logEntries.length = 0;
-      const box = document.getElementById('diag-log-box');
-      if (box) box.innerHTML = '';
-      const dot = document.getElementById('err-dot');
-      if (dot) dot.style.display = 'none';
-    };
-
-    const origLog = console.log.bind(console);
-    const origWarn = console.warn.bind(console);
-    const origError = console.error.bind(console);
-
-    console.log = (...args) => { origLog(...args); pushLog('info', args); };
-    console.warn = (...args) => { origWarn(...args); pushLog('warn', args); };
-    console.error = (...args) => { origError(...args); pushLog('err', arg
+      var logBox = document.getElementById('di
