@@ -118,10 +118,7 @@
                   <input id="input-start-cash" type="number" min="0" max="500" value="40" class="w-full min-h-[40px] px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
                 </div>
               </div>
-              <div>
-                <label for="input-host-roster" class="block text-xs text-slate-300 mb-1">Other Players <span class="text-slate-500">(optional, comma-separated)</span></label>
-                <input id="input-host-roster" type="text" placeholder="e.g. Anna, Ian, Zach" class="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
-              </div>
+
             </div>
             <div class="flex gap-2 pt-0.5">
               <button id="btn-host-p2p" type="button" class="flex-1 min-h-[42px] px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
@@ -608,24 +605,6 @@
     </div>
   </div>
 
-  <!-- CLAIM SEAT MODAL (ON JOIN) -->
-  <div id="claim-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-white flex items-center gap-2">
-          <i data-lucide="user-check" class="w-4 h-4 text-amber-400"></i>
-          Pick Your Seat
-        </h2>
-        <button id="btn-close-claim" type="button" class="p-2 rounded-xl bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/50 text-rose-200 hover:text-white transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <p class="text-xs text-slate-400">Select an existing player seat or join as a new player.</p>
-      <div id="claim-seats-list" class="space-y-2 max-h-60 overflow-y-auto scrollbar-thin"></div>
-      <button id="btn-claim-new" type="button" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold"></button>
-    </div>
-  </div>
-
   <script>
     // =========================================================================
     // 1. EMPIRE BUILDER COMMODITIES & CITIES (FROM SCANNED CARD)
@@ -745,7 +724,6 @@
       startCash: 40,
       myId: '',
       actingAsId: '',
-      seatClaimPrompted: false,
       myName: 'Player 1',
       keyPair: null,
       myPubJwk: null,
@@ -973,24 +951,25 @@
       return (state.actingAsId && state.players[state.actingAsId]) ? state.actingAsId : state.myId;
     }
 
-    function addPrepopulatedSeats(rawRoster, startCash) {
-      if (!rawRoster) return;
-      rawRoster.split(',').map(n => n.trim()).filter(Boolean).forEach(name => {
-        const seatId = getPlayerIdForName(name);
-        if (!state.players[seatId]) {
-          state.players[seatId] = {
-            id: seatId,
-            name,
-            cash: startCash,
-            inventory: {},
-            pubJwk: null,
-            fingerprint: 'SEAT'
-          };
-        }
-      });
+    function addVirtualPlayer(name, startCash) {
+      const clean = (name || '').trim();
+      if (!clean) return null;
+      const seatId = `v_${getPlayerIdForName(clean)}`;
+      if (!state.players[seatId]) {
+        state.players[seatId] = {
+          id: seatId,
+          name: clean,
+          cash: startCash,
+          inventory: {},
+          pubJwk: null,
+          fingerprint: 'VIRTUAL',
+          isVirtual: true
+        };
+      }
+      return state.players[seatId];
     }
 
-    function resetBankAndLedger(startCash, rawRoster = '') {
+    function resetBankAndLedger(startCash) {
       state.bankStock = {};
       Object.entries(COMMODITIES).forEach(([name, info]) => {
         state.bankStock[name] = info.max;
@@ -1008,7 +987,6 @@
           fingerprint: state.myFingerprint
         }
       };
-      addPrepopulatedSeats(rawRoster, startCash);
     }
 
     function ensurePlayer(id, name, pubJwk, fingerprint) {
@@ -1216,8 +1194,7 @@
         ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
         logDebug('INFO', `Restored cached session for ${state.roomCode} (${state.ledger.length} txs)`);
       } else {
-        const rosterStr = isHost ? (document.getElementById('input-host-roster')?.value || '') : '';
-        resetBankAndLedger(state.startCash, rosterStr);
+        resetBankAndLedger(state.startCash);
       }
       saveSessionCache();
 
@@ -1318,7 +1295,8 @@
             const incomingLen = (payload.ledger || []).length;
             const incomingPlayers = Object.keys(payload.players || {}).length;
             const shouldAdopt = state.mode !== 'p2p' || incomingLen > state.ledger.length ||
-              (state.ledger.length === 0 && incomingPlayers > Object.keys(state.players).length);
+              Boolean(payload.forceRosterSync) ||
+              (state.ledger.length === 0 && incomingPlayers !== Object.keys(state.players).length);
             if (shouldAdopt) {
               logDebug('P2P', `Adopted state sync (${incomingLen} txs, ${incomingPlayers} players)`);
               state.mode = 'p2p';
@@ -1327,18 +1305,14 @@
               state.bankStock = payload.bankStock || state.bankStock;
               state.ledger = payload.ledger || [];
               state.pending = payload.pending || [];
-              Object.values(payload.players || {}).forEach(p => {
-                state.players[p.id] = p;
-              });
-              const existingMatch = Object.values(state.players).find(p => p.id === state.myId || p.name.toLowerCase() === state.myName.toLowerCase());
-              const seats = Object.values(state.players).filter(p => p.fingerprint === 'SEAT');
-              if (!opts.restoreFromCache && !state.isHost && !state.seatClaimPrompted && seats.length > 0 && (!existingMatch || existingMatch.fingerprint === 'SEAT')) {
-                state.seatClaimPrompted = true;
-                openClaimSeatModal(seats);
+              if (payload.forceRosterSync) {
+                state.players = payload.players || {};
               } else {
-                ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
-                document.getElementById('claim-modal').classList.add('hidden');
+                Object.values(payload.players || {}).forEach(p => {
+                  state.players[p.id] = p;
+                });
               }
+              ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
               saveSessionCache();
               updateConnectionUI('connected', `Room ${state.roomCode} live (${Object.keys(state.players).length} players)`);
               showToast(`Synced game state from room ${state.roomCode}`, 'success');
@@ -1409,8 +1383,7 @@
         state.pending = cached.pending || [];
         ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
       } else {
-        const rosterStr = document.getElementById('input-host-roster')?.value || '';
-        resetBankAndLedger(state.startCash, rosterStr);
+        resetBankAndLedger(state.startCash);
       }
       saveSessionCache();
       updateConnectionUI('solo', 'Solo Local Mode');
@@ -2176,6 +2149,7 @@
                 <span class="text-xs font-mono font-bold text-slate-500">#${idx + 1}</span>
                 <span class="font-bold text-sm text-white truncate">${p.name}</span>
                 ${isMe ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">YOU</span>` : ''}
+                ${p.isVirtual || p.fingerprint === 'VIRTUAL' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 border border-purple-500/30 text-purple-300 font-semibold">VIRTUAL</span>` : ''}
               </div>
               <div class="flex items-center gap-2">
                 <span class="font-mono font-bold text-base text-emerald-400">$${p.cash}M</span>
@@ -3248,12 +3222,23 @@
       function renderManageModal() {
         const list = document.getElementById('manage-seats-list');
         if (!list) return;
-        list.innerHTML = Object.values(state.players).map(p => `
-          <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs sm:text-sm">
-            <span class="font-semibold text-white">${p.name} ${p.id === state.myId ? '<span class="text-amber-300">(me)</span>' : ''}</span>
-            <span class="font-mono text-emerald-400">$${p.cash}M</span>
-          </div>
-        `).join('');
+        list.innerHTML = Object.values(state.players).map(p => {
+          const isMe = p.id === state.myId;
+          const isVirt = p.isVirtual || p.fingerprint === 'VIRTUAL';
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs sm:text-sm">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-semibold text-white truncate">${p.name}</span>
+                ${isMe ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">YOU</span>' : ''}
+                ${isVirt ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold">VIRTUAL</span>' : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-emerald-400">$${p.cash}M</span>
+                ${!isMe ? `<button type="button" data-remove-player="${p.id}" class="px-2 py-1 rounded bg-rose-600/25 hover:bg-rose-600/45 border border-rose-500/40 text-[11px] font-semibold text-rose-200 transition">Remove</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       document.getElementById('btn-manage-game').addEventListener('click', () => {
@@ -3271,11 +3256,12 @@
         const inp = document.getElementById('input-add-seat-name');
         const name = inp.value.trim();
         if (!name) return;
-        addPrepopulatedSeats(name, state.startCash);
+        addVirtualPlayer(name, state.startCash);
         inp.value = '';
         saveSessionCache();
         if (state.mode === 'p2p') {
           broadcastP2P('sync', {
+            forceRosterSync: true,
             startCash: state.startCash,
             verifyMode: state.verifyMode,
             players: state.players,
@@ -3286,7 +3272,37 @@
         }
         renderManageModal();
         renderAll();
-        showToast(`Added player ${name}`, 'success');
+        showToast(`Added virtual player ${name}`, 'success');
+      });
+
+      document.getElementById('manage-seats-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-player]');
+        if (!btn) return;
+        const pid = btn.getAttribute('data-remove-player');
+        const p = state.players[pid];
+        if (!p || pid === state.myId) return;
+        // Return any held cargo to bank before removing
+        Object.entries(p.inventory || {}).forEach(([comm, qty]) => {
+          const maxS = COMMODITIES[comm]?.max ?? 5;
+          state.bankStock[comm] = Math.min(maxS, (state.bankStock[comm] ?? 0) + qty);
+        });
+        delete state.players[pid];
+        if (state.actingAsId === pid) state.actingAsId = state.myId;
+        saveSessionCache();
+        if (state.mode === 'p2p') {
+          broadcastP2P('sync', {
+            forceRosterSync: true,
+            startCash: state.startCash,
+            verifyMode: state.verifyMode,
+            players: state.players,
+            bankStock: state.bankStock,
+            ledger: state.ledger,
+            pending: state.pending
+          });
+        }
+        renderManageModal();
+        renderAll();
+        showToast(`Removed ${p.name}`, 'info');
       });
 
       document.getElementById('btn-export-game').addEventListener('click', () => {
@@ -3350,61 +3366,6 @@
         e.target.value = '';
       });
 
-      // Claim-a-Seat Modal on Join
-      function openClaimSeatModal(seats) {
-        const list = document.getElementById('claim-seats-list');
-        list.innerHTML = seats.map(p => `
-          <button type="button" data-claim-seat="${p.id}" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 hover:border-amber-500/60 flex items-center justify-between text-sm transition">
-            <span class="font-bold text-white">${p.name}</span>
-            <span class="font-mono text-emerald-400">$${p.cash}M</span>
-          </button>
-        `).join('');
-        document.getElementById('btn-claim-new').textContent = `Join as New Player (${state.myName})`;
-        document.getElementById('claim-modal').classList.remove('hidden');
-      }
-
-      document.getElementById('claim-seats-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-claim-seat]');
-        if (!btn) return;
-        const seatId = btn.getAttribute('data-claim-seat');
-        const seat = state.players[seatId];
-        if (!seat) return;
-        state.myId = seat.id;
-        state.actingAsId = seat.id;
-        state.myName = seat.name;
-        seat.pubJwk = state.myPubJwk;
-        seat.fingerprint = state.myFingerprint;
-        try {
-          window.location.hash = `room=${state.roomCode}&name=${encodeURIComponent(state.myName)}`;
-          localStorage.setItem('eb_player_name', state.myName);
-        } catch (err) {}
-        saveSessionCache();
-        broadcastP2P('hello', { id: state.myId, name: state.myName, pubJwk: state.myPubJwk, fingerprint: state.myFingerprint });
-        document.getElementById('claim-modal').classList.add('hidden');
-        renderAll();
-        showToast(`Claimed seat: ${state.myName}`, 'success');
-      });
-
-      document.getElementById('btn-close-claim').addEventListener('click', () => {
-        ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
-        document.getElementById('claim-modal').classList.add('hidden');
-        renderAll();
-      });
-      document.getElementById('claim-modal').addEventListener('click', (e) => {
-        if (e.target.id === 'claim-modal') {
-          ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
-          document.getElementById('claim-modal').classList.add('hidden');
-          renderAll();
-        }
-      });
-
-      document.getElementById('btn-claim-new').addEventListener('click', () => {
-        ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
-        saveSessionCache();
-        broadcastP2P('hello', { id: state.myId, name: state.myName, pubJwk: state.myPubJwk, fingerprint: state.myFingerprint });
-        document.getElementById('claim-modal').classList.add('hidden');
-        renderAll();
-      });
     });
   </script>
 </body>
