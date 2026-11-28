@@ -48,6 +48,10 @@
           <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Share</span>
         </button>
+        <button id="btn-leave-room" type="button" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-xs font-medium text-rose-200 flex items-center gap-1.5 transition" title="Leave current session and clear cached state">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Leave</span>
+        </button>
         <button id="btn-toggle-setup" type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
           <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
           <span id="toggle-setup-text">Setup</span>
@@ -129,6 +133,7 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-5">
+    <div id="game-view" class="hidden space-y-5">
     <!-- SECTION 1: UNIFIED COMMODITY & CITY EXPLORER (TOP OF PAGE) -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -297,6 +302,8 @@
           <div class="text-xs text-slate-500 text-center py-8">No transactions yet. Start a game or submit a transaction above.</div>
         </div>
       </section>
+    </div>
+
     </div>
 
     <!-- SECTION 5: DEBUG LOGGING CONSOLE -->
@@ -549,6 +556,45 @@
     // =========================================================================
     // 4. GAME INITIALIZATION & LEDGER MUTATION ENGINE
     // =========================================================================
+    function saveSessionCache() {
+      if (!state.roomCode || state.mode === 'idle') return;
+      try {
+        const snapshot = {
+          mode: state.mode,
+          roomCode: state.roomCode,
+          isHost: state.isHost,
+          verifyMode: state.verifyMode,
+          startCash: state.startCash,
+          players: state.players,
+          bankStock: state.bankStock,
+          ledger: state.ledger,
+          pending: state.pending,
+          updatedAt: Date.now()
+        };
+        localStorage.setItem(`eb_session_${state.roomCode}`, JSON.stringify(snapshot));
+        localStorage.setItem('eb_last_session', JSON.stringify({ mode: state.mode, roomCode: state.roomCode }));
+      } catch (e) {
+        logDebug('WARN', 'Failed to save session cache', e);
+      }
+    }
+
+    function loadSessionCache(roomCode) {
+      try {
+        const raw = localStorage.getItem(`eb_session_${roomCode.toUpperCase()}`);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearSessionCache(roomCode) {
+      try {
+        if (roomCode) localStorage.removeItem(`eb_session_${roomCode.toUpperCase()}`);
+        localStorage.removeItem('eb_last_session');
+      } catch (e) {}
+    }
+
     function resetBankAndLedger(startCash) {
       state.bankStock = {};
       Object.entries(COMMODITIES).forEach(([name, info]) => {
@@ -623,6 +669,7 @@
 
       state.ledger.unshift(tx);
       state.pending = state.pending.filter(p => p.id !== tx.id);
+      saveSessionCache();
     }
 
     function createInvertedTxSpec(tx) {
@@ -693,6 +740,7 @@
 
       if (needsCosign) {
         state.pending.unshift(tx);
+        saveSessionCache();
         broadcastP2P('txPropose', tx);
         showToast('Transaction proposed — awaiting peer co-sign', 'warn');
       } else {
@@ -783,7 +831,7 @@
       throw lastErr || new Error('All Trystero CDN imports failed');
     }
 
-    async function connectP2PRoom(roomCode, isHost) {
+    async function connectP2PRoom(roomCode, isHost, opts = {}) {
       state.myName = document.getElementById('input-player-name').value.trim() || 'Player';
       try { localStorage.setItem('eb_player_name', state.myName); } catch (e) {}
       state.verifyMode = document.getElementById('select-verify-mode').value;
@@ -798,11 +846,28 @@
       state.roomCode = roomCode.toUpperCase();
       state.isHost = isHost;
       state.mode = 'p2p';
-      resetBankAndLedger(state.startCash);
+
+      const cached = opts.restoreFromCache ? loadSessionCache(state.roomCode) : null;
+      if (cached && cached.roomCode === state.roomCode) {
+        state.isHost = cached.isHost ?? isHost;
+        state.verifyMode = cached.verifyMode || state.verifyMode;
+        state.startCash = cached.startCash ?? state.startCash;
+        state.players = cached.players || {};
+        state.bankStock = cached.bankStock || {};
+        state.ledger = cached.ledger || [];
+        state.pending = cached.pending || [];
+        ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+        logDebug('INFO', `Restored cached session for room ${state.roomCode} (${state.ledger.length} txs)`);
+      } else {
+        resetBankAndLedger(state.startCash);
+      }
+      saveSessionCache();
 
       updateConnectionUI('connecting', `Connecting to ${state.roomCode} (${strategy})...`);
-      logDebug('P2P', `${isHost ? 'Hosting' : 'Joining'} room ${state.roomCode} via ${strategy}`);
-      try { window.location.hash = `room=${state.roomCode}`; } catch (e) {}
+      logDebug('P2P', `${state.isHost ? 'Hosting' : 'Joining'} room ${state.roomCode} via ${strategy}`);
+      try {
+        window.location.hash = `room=${state.roomCode}&name=${encodeURIComponent(state.myName)}`;
+      } catch (e) {}
 
       try {
         const mod = await loadTrysteroStrategy(strategy);
@@ -842,7 +907,7 @@
             fingerprint: state.myFingerprint
           }, peerId)?.catch?.(err => logDebug('WARN', 'hello send failed', err));
 
-          if (state.isHost || state.ledger.length > 0) {
+          if (state.isHost || state.ledger.length > 0 || Object.keys(state.players).length > 1) {
             p2pActions.sync({
               startCash: state.startCash,
               verifyMode: state.verifyMode,
@@ -870,8 +935,12 @@
         });
 
         syncAct.onMessage((data) => {
-          if (!state.isHost && state.ledger.length === 0) {
-            logDebug('P2P', 'Received full state sync');
+          const incomingLen = (data.ledger || []).length;
+          const incomingPlayers = Object.keys(data.players || {}).length;
+          const shouldAdopt = incomingLen > state.ledger.length ||
+            (state.ledger.length === 0 && incomingPlayers > Object.keys(state.players).length);
+          if (shouldAdopt) {
+            logDebug('P2P', `Adopted peer state sync (${incomingLen} txs, ${incomingPlayers} players)`);
             state.startCash = data.startCash ?? state.startCash;
             state.verifyMode = data.verifyMode ?? state.verifyMode;
             state.bankStock = data.bankStock || state.bankStock;
@@ -881,6 +950,7 @@
               state.players[p.id] = p;
             });
             ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+            saveSessionCache();
             showToast(`Synced game state from room ${state.roomCode}`, 'success');
             renderAll();
           }
@@ -939,17 +1009,45 @@
       renderAll();
     }
 
-    function startSoloGame() {
+    function startSoloGame(opts = {}) {
       state.myName = document.getElementById('input-player-name').value.trim() || 'Player 1';
       try { localStorage.setItem('eb_player_name', state.myName); } catch (e) {}
       state.startCash = Math.max(0, Number(document.getElementById('input-start-cash').value) || 40);
       state.mode = 'solo';
       state.roomCode = 'SOLO';
-      resetBankAndLedger(state.startCash);
+      const cached = opts.restoreFromCache ? loadSessionCache('SOLO') : null;
+      if (cached && cached.mode === 'solo') {
+        state.players = cached.players || {};
+        state.bankStock = cached.bankStock || {};
+        state.ledger = cached.ledger || [];
+        state.pending = cached.pending || [];
+        ensurePlayer(state.myId, state.myName, state.myPubJwk, state.myFingerprint);
+      } else {
+        resetBankAndLedger(state.startCash);
+      }
+      saveSessionCache();
       collapseSetup(true);
       updateConnectionUI('solo', 'Solo Local Mode');
-      showToast('Started solo game', 'success');
+      if (!opts.restoreFromCache) showToast('Started solo game', 'success');
       renderAll();
+    }
+
+    function leaveCurrentSession() {
+      if (trysteroRoom) {
+        try { trysteroRoom.leave(); } catch (e) {}
+        trysteroRoom = null;
+      }
+      p2pActions = {};
+      clearSessionCache(state.roomCode);
+      state.mode = 'idle';
+      state.roomCode = '';
+      state.isHost = false;
+      resetBankAndLedger(state.startCash);
+      try { window.location.hash = ''; } catch (e) {}
+      collapseSetup(false);
+      updateConnectionUI('idle', 'Not connected — Setup below');
+      renderAll();
+      showToast('Left game session', 'info');
     }
 
     function updateConnectionUI(status, label) {
@@ -966,6 +1064,18 @@
         status === 'solo' ? 'bg-sky-400' : 'bg-slate-500'
       );
 
+      const leaveBtn = document.getElementById('btn-leave-room');
+      const setupToggleBtn = document.getElementById('btn-toggle-setup');
+      const gameView = document.getElementById('game-view');
+      if (state.mode !== 'idle') {
+        leaveBtn.classList.remove('hidden');
+        setupToggleBtn.classList.add('hidden');
+        gameView.classList.remove('hidden');
+      } else {
+        leaveBtn.classList.add('hidden');
+        setupToggleBtn.classList.add('hidden');
+        gameView.classList.add('hidden');
+      }
       if (state.roomCode && state.mode === 'p2p') {
         badge.textContent = state.roomCode;
         badge.classList.remove('hidden');
@@ -1348,15 +1458,44 @@
     document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('input-host-code').value = generateRoomCode();
 
-      // Check URL hash for #room=CODE
-      const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
-      if (hashMatch) {
-        document.getElementById('input-join-code').value = hashMatch[1].toUpperCase();
+      // Parse URL hash (#room=CODE&name=NAME)
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const hashRoom = hashParams.get('room');
+      const hashName = hashParams.get('name');
+      if (hashRoom) {
+        document.getElementById('input-join-code').value = hashRoom.toUpperCase();
       }
 
       await initCryptoIdentity();
+      if (hashName) {
+        state.myName = hashName;
+        document.getElementById('input-player-name').value = hashName;
+        try { localStorage.setItem('eb_player_name', hashName); } catch (e) {}
+      }
       resetBankAndLedger(state.startCash);
+      updateConnectionUI('idle', 'Setup your game below');
       renderAll();
+
+      // Auto-rejoin from URL hash or last cached session
+      let lastSession = null;
+      try {
+        const rawLast = localStorage.getItem('eb_last_session');
+        if (rawLast) lastSession = JSON.parse(rawLast);
+      } catch (e) {}
+
+      if (hashRoom) {
+        const code = hashRoom.toUpperCase();
+        const cached = loadSessionCache(code);
+        const wasHost = cached ? Boolean(cached.isHost) : false;
+        connectP2PRoom(code, wasHost, { restoreFromCache: true });
+      } else if (lastSession && lastSession.roomCode) {
+        if (lastSession.mode === 'solo') {
+          startSoloGame({ restoreFromCache: true });
+        } else if (lastSession.mode === 'p2p') {
+          const cached = loadSessionCache(lastSession.roomCode);
+          connectP2PRoom(lastSession.roomCode, Boolean(cached?.isHost), { restoreFromCache: true });
+        }
+      }
 
       // Setup toggles & connection buttons
       document.getElementById('btn-toggle-setup').addEventListener('click', () => {
@@ -1377,7 +1516,8 @@
         connectP2PRoom(code, false);
       });
 
-      document.getElementById('btn-start-solo').addEventListener('click', startSoloGame);
+      document.getElementById('btn-start-solo').addEventListener('click', () => startSoloGame());
+      document.getElementById('btn-leave-room').addEventListener('click', leaveCurrentSession);
 
       document.getElementById('btn-copy-link').addEventListener('click', async () => {
         const url = `${window.location.origin}${window.location.pathname}#room=${state.roomCode}`;
